@@ -1,0 +1,52 @@
+@page
+@model CoffeeXP_MIS.Pages.NoBusinessAssignedModel
+@{
+    ViewData["Title"] = "No business assigned";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-exclamation-triangle text-warning"></i> No business assigned</h1>
+    </div>
+    <div class="card border-warning">
+        <div class="card-body">
+            @if (Model.IsSuperAdmin)
+            {
+                <p class="mb-2">You are signed in as <strong>Super Admin</strong>. Super Admin accounts are not assigned to a business and cannot manage products, sales, or inventory.</p>
+                <p class="mb-0 text-muted">To manage daily operations (products, categories, sales, inventory), use an <strong>Admin</strong> account for a specific business, or create one from <a asp-page="/Admin/Businesses/Index">Businesses</a> and assign an Admin.</p>
+            }
+            else
+            {
+                <p class="mb-2">Your account is not assigned to a business. You cannot create or edit products, sales, inventory, or other tenant data until a Super Admin assigns your user to a business.</p>
+                <p class="mb-0 text-muted">Ask your Super Admin to assign your account to a business (from <strong>Admin → Businesses</strong> or <strong>Admin → Users</strong>). After assignment, <strong>log out and log back in</strong> so the change takes effect.</p>
+            }
+            <hr />
+            <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Index")" method="post" class="d-inline">
+                <button type="submit" class="btn btn-primary">Log out</button>
+            </form>
+            @if (Model.IsSuperAdmin)
+            {
+                <a asp-page="/Admin/SuperAdminDashboard" class="btn btn-outline-secondary">Go to Super Admin dashboard</a>
+                <p class="mt-3 mb-0 small text-muted">You are currently logged in as <strong>Super Admin</strong>. To manage products or sales, log out and log in as an <strong>Admin</strong> user that you assigned to a business.</p>
+            }
+        </div>
+    </div>
+
+    @if (Model.Diagnostic != null)
+    {
+        <div class="card mt-3 border-info">
+            <div class="card-header small text-info"><strong>Development diagnostic</strong> — why the app thinks you have no business</div>
+            <div class="card-body small">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr><td>Current user (email)</td><td><strong>@Model.Diagnostic.CurrentUserEmail</strong></td></tr>
+                    <tr><td>User Id (from claims)</td><td><code>@Model.Diagnostic.UserId</code></td></tr>
+                    <tr><td>BusinessId from <strong>claim</strong></td><td>@(Model.Diagnostic.BusinessIdFromClaim != null ? Model.Diagnostic.BusinessIdFromClaim : (object)"empty (cookie has no BusinessId)")</td></tr>
+                    <tr><td>BusinessId from <strong>Items</strong> (set by middleware)</td><td>@(Model.Diagnostic.BusinessIdFromItems.HasValue ? Model.Diagnostic.BusinessIdFromItems.ToString() : "empty")</td></tr>
+                    <tr><td>BusinessId from <strong>database</strong> for this user</td><td>@(Model.Diagnostic.DbError != null ? "Error: " + Model.Diagnostic.DbError : (Model.Diagnostic.BusinessIdFromDb.HasValue ? Model.Diagnostic.BusinessIdFromDb.ToString() : "NULL in DB — user has no business assigned"))</td></tr>
+                </table>
+                <p class="mb-0 mt-2 text-muted">If DB shows a BusinessId but claim/Items are empty, the middleware did not set it (e.g. user not found in middleware scope). If you are Super Admin, you have no business by design — log in as the Admin you created.</p>
+            </div>
+        </div>
+    }
+</div>

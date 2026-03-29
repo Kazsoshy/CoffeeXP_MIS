@@ -1,0 +1,68 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Businesses.BillingModel
+@{
+    ViewData["Title"] = "Billing";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-credit-card"></i> Billing — @Model.BusinessName</h1>
+        <p class="text-muted mb-0">Subscription and payment history for this company.</p>
+    </div>
+
+    <div class="mb-3">
+        <a asp-page="Details" asp-route-id="@Model.BusinessId" class="btn btn-outline-secondary btn-sm">View Details</a>
+        <a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to Businesses</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0">Subscription status</h5></div>
+        <div class="card-body">
+            @if (Model.SubscriptionStatus != null)
+            {
+                <p class="mb-1"><strong>Status:</strong> <span class="badge bg-@(Model.SubscriptionStatus.Status == "active" ? "success" : Model.SubscriptionStatus.Status == "trial" ? "primary" : "secondary")">@Model.SubscriptionStatus.Status</span></p>
+                <p class="mb-1"><strong>Plan:</strong> @(Model.SubscriptionStatus.PlanName ?? "—")</p>
+                @if (Model.SubscriptionStatus.SubscriptionEndsAt.HasValue)
+                {
+                    <p class="mb-0"><strong>Ends:</strong> @Model.SubscriptionStatus.SubscriptionEndsAt.Value.ToString("yyyy-MM-dd")</p>
+                }
+            }
+            else
+            {
+                <p class="mb-0 text-muted">No subscription data.</p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0">Payment history</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                        <th>Paid</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Payments)
+                    {
+                        <tr>
+                            <td>₱@p.Amount.ToString("N2")</td>
+                            <td>@p.Status</td>
+                            <td>@(p.Reference ?? "—")</td>
+                            <td>@(p.PaidAt?.ToString("yyyy-MM-dd HH:mm") ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Payments.Any())
+        {
+            <div class="card-body text-muted text-center py-3">No payments yet.</div>
+        }
+    </div>
+</div>

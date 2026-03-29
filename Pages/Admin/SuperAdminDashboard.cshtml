@@ -1,0 +1,244 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.SuperAdminDashboardModel
+@{
+    ViewData["Title"] = "Super Admin Dashboard";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h1 class="mb-1"><i class="bi bi-shield-check"></i> Super Admin Dashboard</h1>
+            @if (!string.IsNullOrEmpty(Model.DataDiagnostic))
+            {
+                <p class="mb-0 mt-2 small opacity-75">@Model.DataDiagnostic</p>
+            }
+        </div>
+        <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label small mb-0 text-white">Date from</label>
+                <input type="date" name="DateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width: 140px;" />
+            </div>
+            <div>
+                <label class="form-label small mb-0 text-white">Date to</label>
+                <input type="date" name="DateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width: 140px;" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </form>
+    </div>
+
+    <!-- Subscription overview stats -->
+    <div class="row mb-4">
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-building"></i></div>
+                <div class="stat-label">Total companies</div>
+                <div class="stat-value">@Model.TotalCompanies</div>
+                <a asp-page="/Admin/Businesses/Index" class="small">Manage</a>
+            </div>
+        </div>
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+                <div class="stat-label">Active subscriptions</div>
+                <div class="stat-value">@Model.ActiveSubscriptions</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-clock"></i></div>
+                <div class="stat-label">Trial companies</div>
+                <div class="stat-value">@Model.TrialCompanies</div>
+            </div>
+        </div>
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-currency-dollar"></i></div>
+                <div class="stat-label" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Monthly revenue">Monthly revenue</div>
+                <div class="stat-value">₱@Model.MonthlyRevenue.ToString("N0")</div>
+                <a asp-page="/Admin/Payments/Index" class="small">History</a>
+            </div>
+        </div>
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-person-badge"></i></div>
+                <div class="stat-label">Admin accounts</div>
+                <div class="stat-value">@Model.TotalUsers</div>
+                <a asp-page="/Admin/Users/Index" class="small">Manage</a>
+            </div>
+        </div>
+        <div class="col-md-2 col-6 mb-3">
+            <div class="stat-card @(Model.SystemStatus != "Operational" ? "stat-card-warning" : "")">
+                <div class="stat-icon"><i class="bi bi-heart-pulse"></i></div>
+                <div class="stat-label">System status</div>
+                <div class="stat-value" style="font-size: 1.8rem;" title="@Model.SystemStatus">@Model.SystemStatus</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts (date range) -->
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-currency-dollar"></i> Revenue by day (selected range)</h5></div>
+                <div class="card-body">
+                    <canvas id="chartRevenueByDay" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-bar-chart"></i> Audit activity by day (selected range)</h5></div>
+                <div class="card-body">
+                    <canvas id="chartAuditByDay" height="220"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit summary -->
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-bar-chart"></i> Audit trail summary</h5></div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-6">Entries today</dt>
+                        <dd class="col-sm-6">@Model.AuditLogCountToday</dd>
+                        <dt class="col-sm-6">Total entries</dt>
+                        <dd class="col-sm-6">@Model.AuditLogCountTotal</dd>
+                    </dl>
+                    <a asp-page="/Admin/AuditLogs/Index" class="btn btn-outline-primary btn-sm mt-3">View all audit logs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System activity logs (filtered by date range, paginated) -->
+    <div class="card mb-4">
+        <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <h5 class="mb-0"><i class="bi bi-clock-history"></i> System activity (date range)</h5>
+            <a asp-page="/Admin/AuditLogs/Index" class="btn btn-sm btn-outline-primary">Full audit logs</a>
+        </div>
+        <div class="table-responsive">
+            @if (Model.RecentActivity.Any())
+            {
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>User</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in Model.RecentActivity)
+                        {
+                            <tr>
+                                <td>@entry.LogDate.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@entry.UserEmail</td>
+                                <td>@entry.Action</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="card-body">
+                    <p class="text-muted mb-0">No activity in the selected date range.</p>
+                </div>
+            }
+        </div>
+        @if (Model.ActivityTotalPages > 1)
+        {
+            <div class="card-footer table-pagination-footer">
+                <small class="text-muted">Showing @((Model.ActivityPageNumber - 1) * 10 + 1)–@(Math.Min(Model.ActivityPageNumber * 10, Model.ActivityTotalCount)) of @Model.ActivityTotalCount</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.ActivityPageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.ActivityPageNumber - 1)" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">Previous</a>
+                        </li>
+                        @for (var i = 1; i <= Math.Min(Model.ActivityTotalPages, 5); i++)
+                        {
+                            var p = i;
+                            <li class="page-item @(p == Model.ActivityPageNumber ? "active" : "")">
+                                <a class="page-link" asp-route-page="@p" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.ActivityPageNumber >= Model.ActivityTotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.ActivityPageNumber + 1)" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+
+    <!-- Quick links (governance only) -->
+    <div class="row">
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-building"></i> Businesses</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Create coffee shop tenants. Each business has one (or more) Admin.</p>
+                    <a asp-page="/Admin/Businesses/Index" class="btn btn-primary me-2">List businesses</a>
+                    <a asp-page="/Admin/Businesses/Create" class="btn btn-outline-primary">Create business</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-person-badge"></i> Admin accounts</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Monitor and create Admin users. Assign each Admin to a business.</p>
+                    <a asp-page="/Admin/Users/Index" class="btn btn-primary me-2">List Admins</a>
+                    <a asp-page="/Admin/Users/Create" class="btn btn-outline-primary">Create Admin</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-file-text"></i> Audit & logs</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Admin/AuditLogs/Index" class="btn btn-primary">Audit logs</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    if (typeof Chart === 'undefined') return;
+    var colors = ['#B8926A', '#9B7355', '#D9C9B5', '#8B6914', '#6B5344'];
+    try {
+        var revenueData = @Html.Raw(Model.RevenueByDayJson);
+        var labels = revenueData.length ? revenueData.map(function(x) { return x.date; }) : ['No data'];
+        var values = revenueData.length ? revenueData.map(function(x) { return x.total; }) : [0];
+        new Chart(document.getElementById('chartRevenueByDay'), {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{ label: 'Revenue (₱)', data: values, borderColor: colors[0], backgroundColor: colors[0] + '30', fill: true, tension: 0.3 }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true } } }
+        });
+    } catch (e) {}
+    try {
+        var auditData = @Html.Raw(Model.AuditByDayJson);
+        var auditLabels = auditData.length ? auditData.map(function(x) { return x.date; }) : ['No data'];
+        var auditValues = auditData.length ? auditData.map(function(x) { return x.count; }) : [0];
+        new Chart(document.getElementById('chartAuditByDay'), {
+            type: 'bar',
+            data: {
+                labels: auditLabels,
+                datasets: [{ label: 'Audit entries', data: auditValues, backgroundColor: colors[1] }]
+            },
+            options: { responsive: true, maintainAspectRatio: true, scales: { y: { beginAtZero: true } } }
+        });
+    } catch (e) {}
+})();
+</script>
+}

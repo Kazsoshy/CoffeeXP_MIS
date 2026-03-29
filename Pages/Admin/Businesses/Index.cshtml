@@ -1,0 +1,225 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Businesses.IndexModel
+@{
+    ViewData["Title"] = "Businesses";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    string StatusBadgeClass(string status) => status switch
+    {
+        "Trial" => "bg-primary",
+        "Active" => "bg-success",
+        "Expired" => "bg-danger",
+        "Suspended" => "bg-secondary",
+        "Archived" => "bg-secondary",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="page-container">
+    <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h1 class="mb-1"><i class="bi bi-building"></i> Businesses</h1>
+            <p class="text-white mb-0 small">Manage companies and subscriptions.</p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="get" class="d-flex gap-2" role="search" id="businesses-search-form">
+                <input type="hidden" name="showArchived" value="@Model.ShowArchived" />
+                <input type="hidden" name="SubscriptionFilter" value="@Model.SubscriptionFilter" />
+                <input type="hidden" name="DateCreatedFilter" value="@Model.DateCreatedFilter" />
+                <input type="hidden" name="SortBy" value="@Model.SortBy" />
+                <input type="hidden" name="SortDesc" value="@Model.SortDesc" />
+                <input name="Search" value="@Model.Search" id="businesses-search-input" class="form-control form-control-sm" style="width: 180px;" placeholder="Search …" autocomplete="off" />
+            </form>
+            <div class="dropdown">
+                <button class="btn btn-light btn-sm dropdown-toggle" type="button" id="filterDropdown" data-bs-toggle="dropdown">Filter ▼</button>
+                <div class="dropdown-menu dropdown-menu-end p-3" style="min-width: 260px;">
+                    <form method="get">
+                        <input type="hidden" name="Search" value="@Model.Search" />
+                        <input type="hidden" name="showArchived" value="@Model.ShowArchived" />
+                        <div class="mb-2">
+                            <label class="form-label small">Subscription Status</label>
+                            <select name="SubscriptionFilter" class="form-select form-select-sm">
+                                <option value="All" selected="@(Model.SubscriptionFilter == "All")">All</option>
+                                <option value="Trial" selected="@(Model.SubscriptionFilter == "Trial")">Trial</option>
+                                <option value="Active" selected="@(Model.SubscriptionFilter == "Active")">Active</option>
+                                <option value="Expired" selected="@(Model.SubscriptionFilter == "Expired")">Expired</option>
+                                <option value="Suspended" selected="@(Model.SubscriptionFilter == "Suspended")">Suspended</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small">Date Created</label>
+                            <select name="DateCreatedFilter" class="form-select form-select-sm">
+                                <option value="All" selected="@(Model.DateCreatedFilter == "All")">All</option>
+                                <option value="Last7" selected="@(Model.DateCreatedFilter == "Last7")">Last 7 days</option>
+                                <option value="Last30" selected="@(Model.DateCreatedFilter == "Last30")">Last 30 days</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+                    </form>
+                </div>
+            </div>
+            <a asp-page="Create" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle"></i> Create Business</a>
+        </div>
+    </div>
+
+    @if (!Model.ShowArchived)
+    {
+        <div class="mb-3">
+            <a asp-page="Index" asp-route-showArchived="true" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-SortBy="@Model.SortBy" asp-route-SortDesc="@Model.SortDesc" class="btn btn-outline-brown btn-sm"><i class="bi bi-archive"></i> View archived</a>
+        </div>
+    }
+    else
+    {
+        <div class="mb-3">
+            <a asp-page="Index" asp-route-showArchived="false" class="btn btn-outline-secondary btn-sm">Show active only</a>
+        </div>
+    }
+
+    <div class="card">
+        <div class="table-responsive businesses-table-wrap">
+            <table class="table table-hover mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th><a asp-page="Index" asp-route-SortBy="Name" asp-route-SortDesc="@(Model.SortBy == "Name" && !Model.SortDesc)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-showArchived="@Model.ShowArchived" class="text-decoration-none text-white">Name</a></th>
+                        <th class="text-white">Plan</th>
+                        <th class="text-white">Status</th>
+                        <th><a asp-page="Index" asp-route-SortBy="Admins" asp-route-SortDesc="@(Model.SortBy == "Admins" && !Model.SortDesc)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-showArchived="@Model.ShowArchived" class="text-decoration-none text-white">Admins</a></th>
+                        <th><a asp-page="Index" asp-route-SortBy="Users" asp-route-SortDesc="@(Model.SortBy == "Users" && !Model.SortDesc)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-showArchived="@Model.ShowArchived" class="text-decoration-none text-white">Users</a></th>
+                        <th><a asp-page="Index" asp-route-SortBy="Created" asp-route-SortDesc="@(Model.SortBy == "Created" && !Model.SortDesc)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-showArchived="@Model.ShowArchived" class="text-decoration-none text-white">Created</a></th>
+                        <th class="text-white" style="width: 80px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Businesses)
+                    {
+                        <tr>
+                            <td><strong>@b.BusinessName</strong></td>
+                            <td>@b.PlanName</td>
+                            <td>
+                                <span class="badge @StatusBadgeClass(b.Status)">@b.Status</span>
+                                @if (b.TrialEndsAt.HasValue && b.Status == "Trial")
+                                {
+                                    <br /><small class="text-muted">Trial ends @b.TrialEndsAt.Value.ToString("MMM d")</small>
+                                }
+                            </td>
+                            <td>@b.AdminCount</td>
+                            <td>@b.UserCount</td>
+                            <td>@b.CreatedAt.ToString("MMM d")</td>
+                            <td>
+                                <div class="dropdown dropup position-static">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Actions">⋮</button>
+                                    <ul class="dropdown-menu dropdown-menu-end business-actions-menu">
+                                        <li><a class="dropdown-item" asp-page="Details" asp-route-id="@b.BusinessId"><i class="bi bi-eye"></i> View Details</a></li>
+                                        <li><a class="dropdown-item" asp-page="Billing" asp-route-businessId="@b.BusinessId"><i class="bi bi-credit-card"></i> Billing</a></li>
+                                        @if (!b.IsArchived)
+                                        {
+                                            <li><hr class="dropdown-divider" /></li>
+                                            @if (b.Status == "Suspended")
+                                            {
+                                                <li>
+                                                    <form method="post" asp-page-handler="Reactivate" asp-route-id="@b.BusinessId" class="d-inline">
+                                                        <button type="submit" class="dropdown-item text-success"><i class="bi bi-play-circle"></i> Reactivate</button>
+                                                    </form>
+                                                </li>
+                                            }
+                                            else
+                                            {
+                                                <li>
+                                                    <form method="post" asp-page-handler="Suspend" asp-route-id="@b.BusinessId" class="d-inline">
+                                                        <button type="submit" class="dropdown-item text-suspend"><i class="bi bi-pause-circle"></i> Suspend</button>
+                                                    </form>
+                                                </li>
+                                            }
+                                            <li>
+                                                <form method="post" asp-page-handler="Archive" asp-route-id="@b.BusinessId" class="d-inline">
+                                                    <button type="submit" class="dropdown-item text-danger"><i class="bi bi-archive"></i> Archive</button>
+                                                </form>
+                                            </li>
+                                        }
+                                        @if (b.IsArchived)
+                                        {
+                                            <li><hr class="dropdown-divider" /></li>
+                                            <li>
+                                                <form method="post" asp-page-handler="Restore" asp-route-id="@b.BusinessId" class="d-inline">
+                                                    <button type="submit" class="dropdown-item text-success"><i class="bi bi-arrow-counterclockwise"></i> Restore</button>
+                                                </form>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Businesses.Any())
+        {
+            <div class="card-body text-muted text-center py-4">
+                @(Model.ShowArchived ? "No archived businesses." : "No businesses yet. Create the first business or adjust filters.")
+                @if (!Model.ShowArchived)
+                {
+                    <a asp-page="Create" class="d-block mt-2">Create business</a>
+                }
+            </div>
+        }
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer table-pagination-footer">
+                <small class="text-muted">Showing @((Model.PageNumber - 1) * Model.PageSize + 1)–@(Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount)) of @Model.TotalCount</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.PageNumber - 1)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-SortBy="@Model.SortBy" asp-route-SortDesc="@Model.SortDesc" asp-route-showArchived="@Model.ShowArchived">Previous</a>
+                        </li>
+                        @for (var i = 1; i <= Math.Min(Model.TotalPages, 5); i++)
+                        {
+                            var p = i;
+                            <li class="page-item @(p == Model.PageNumber ? "active" : "")">
+                                <a class="page-link" asp-route-page="@p" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-SortBy="@Model.SortBy" asp-route-SortDesc="@Model.SortDesc" asp-route-showArchived="@Model.ShowArchived">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.PageNumber + 1)" asp-route-Search="@Model.Search" asp-route-SubscriptionFilter="@Model.SubscriptionFilter" asp-route-DateCreatedFilter="@Model.DateCreatedFilter" asp-route-SortBy="@Model.SortBy" asp-route-SortDesc="@Model.SortDesc" asp-route-showArchived="@Model.ShowArchived">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    /* Let actions dropdown show above table when it would be clipped (e.g. View archived) */
+    .businesses-table-wrap { overflow-x: auto; }
+    .business-actions-menu { z-index: 1060 !important; }
+</style>
+
+@section Scripts {
+<script>
+(function () {
+    var form = document.getElementById('businesses-search-form');
+    var input = document.getElementById('businesses-search-input');
+    if (form && input) {
+        var debounceMs = 350;
+        var timer = null;
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () { form.submit(); }, debounceMs);
+        });
+    }
+    // Fix actions dropdown clipped inside table-responsive: use fixed positioning
+    if (typeof bootstrap !== 'undefined') {
+        document.querySelectorAll('.businesses-table-wrap .dropdown').forEach(function (el) {
+            var toggle = el.querySelector('[data-bs-toggle="dropdown"]');
+            if (toggle) {
+                new bootstrap.Dropdown(toggle, {
+                    popperConfig: function (defaultConfig) {
+                        return Object.assign({}, defaultConfig, { strategy: 'fixed' });
+                    }
+                });
+            }
+        });
+    }
+})();
+</script>
+}

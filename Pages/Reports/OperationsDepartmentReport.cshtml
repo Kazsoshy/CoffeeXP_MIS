@@ -1,0 +1,206 @@
+@page
+@model CoffeeXP_MIS.Pages.Reports.OperationsDepartmentReportModel
+@{
+    ViewData["Title"] = "Operations Department Report";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-boxes"></i> Operations Department Report</h1>
+        <p>Departmental operations report for inventory, stock requests, and movement monitoring</p>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="d-flex flex-wrap align-items-end gap-3 filter-bar">
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">From</label>
+                    <input type="date" asp-for="StartDate" class="form-control" />
+                </div>
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">To</label>
+                    <input type="date" asp-for="EndDate" class="form-control" />
+                </div>
+                <div class="mt-2 mt-sm-0">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel"></i> Apply
+                    </button>
+                </div>
+            </form>
+            <div class="mt-4 d-flex align-items-center flex-wrap gap-3">
+                <a asp-page="/Reports/OperationsDepartmentReport" asp-page-handler="ExportCsv" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" class="btn btn-secondary">
+                    <i class="bi bi-download"></i> Export CSV
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-pie-chart"></i> Stock Request Status</h5></div>
+                <div class="card-body" style="height:260px;">
+                    <canvas id="opsRequestStatusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3"><div class="stat-card"><div class="stat-label">Low Stock Items</div><div class="stat-value">@Model.LowStockCount</div></div></div>
+        <div class="col-md-3 col-6 mb-3"><div class="stat-card"><div class="stat-label">Inventory Value</div><div class="stat-value">&#8369;@Model.TotalInventoryValueAtCost.ToString("N2")</div></div></div>
+        <div class="col-md-3 col-6 mb-3"><div class="stat-card"><div class="stat-label">Pending Requests</div><div class="stat-value">@Model.PendingStockRequests</div></div></div>
+        <div class="col-md-3 col-6 mb-3"><div class="stat-card"><div class="stat-label">Restock Logs</div><div class="stat-value">@Model.RestockLogsCount</div></div></div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Low Stock Items</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-end">Current</th>
+                                <th class="text-end">Reorder</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.LowStockItems.Any())
+                            {
+                                @foreach (var item in Model.LowStockItems)
+                                {
+                                    <tr>
+                                        <td>@item.ItemName</td>
+                                        <td class="text-end">@item.CurrentStock @item.Unit</td>
+                                        <td class="text-end">@item.ReorderLevel @item.Unit</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="3" class="text-center text-muted">No low-stock items.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-arrow-repeat"></i> Stock Request Summary</h5></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <span class="badge bg-warning text-dark me-2">Pending @Model.PendingStockRequests</span>
+                        <span class="badge bg-success me-2">Approved @Model.ApprovedStockRequests</span>
+                        <span class="badge bg-danger">Rejected @Model.RejectedStockRequests</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-end">Qty Requested</th>
+                                    <th class="text-end">Pending</th>
+                                    <th class="text-end">Approved</th>
+                                    <th class="text-end">Rejected</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.StockRequestSummary.Any())
+                                {
+                                    @foreach (var row in Model.StockRequestSummary)
+                                    {
+                                        <tr>
+                                            <td>@row.ItemName</td>
+                                            <td class="text-end">@row.TotalQuantityRequested</td>
+                                            <td class="text-end">@row.PendingCount</td>
+                                            <td class="text-end">@row.ApprovedCount</td>
+                                            <td class="text-end">@row.RejectedCount</td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr><td colspan="5" class="text-center text-muted">No stock requests in selected period.</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-8 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-bar-chart"></i> Top Consumed Inventory Items</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th class="text-end">Quantity Used</th>
+                                <th class="text-end">Estimated Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.TopConsumedItems.Any())
+                            {
+                                @foreach (var item in Model.TopConsumedItems)
+                                {
+                                    <tr>
+                                        <td>@item.ItemName</td>
+                                        <td class="text-end">@item.QuantityUsed.ToString("N2") @item.Unit</td>
+                                        <td class="text-end">&#8369;@item.EstimatedCost.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="3" class="text-center text-muted">No consumption data in selected period.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-4">
+            <div class="stat-card h-100">
+                <div class="stat-label">Estimated Inventory Turnover</div>
+                <div class="stat-value">@Model.EstimatedInventoryTurnover.ToString("F2")x</div>
+                <small class="text-muted">COGS divided by current inventory value on cost basis</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+            var data = [@Model.PendingStockRequests, @Model.ApprovedStockRequests, @Model.RejectedStockRequests];
+            if (data.reduce(function (a, b) { return a + b; }, 0) === 0) return;
+
+            new Chart(document.getElementById('opsRequestStatusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pending', 'Approved', 'Rejected'],
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#f59e0b', '#10b981', '#ef4444']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        })();
+    </script>
+}

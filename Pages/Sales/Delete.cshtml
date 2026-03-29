@@ -1,0 +1,25 @@
+@page
+@model CoffeeXP_MIS.Pages.Sales.DeleteModel
+@{
+    ViewData["Title"] = "Delete sale";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-shield-exclamation"></i> Cannot delete</h1>
+    </div>
+    <div class="alert alert-warning">
+        <strong>Financial records cannot be deleted.</strong>
+        <p class="mb-0 mt-2">Sales and other financial data are retained for compliance. This sale will remain in the system.</p>
+    </div>
+    <dl class="row">
+        <dt class="col-sm-2">Sale ID</dt>
+        <dd class="col-sm-10">@Model.Sale.SaleId</dd>
+        <dt class="col-sm-2">Date</dt>
+        <dd class="col-sm-10">@Model.Sale.SaleDate.ToString("g")</dd>
+        <dt class="col-sm-2">Total</dt>
+        <dd class="col-sm-10">₱@Model.Sale.TotalAmount.ToString("N2")</dd>
+    </dl>
+    <a asp-page="./Index" class="btn btn-outline-primary">Back to Sales</a>
+</div>

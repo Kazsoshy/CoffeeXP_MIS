@@ -1,0 +1,38 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Businesses.CreateModel
+@{
+    ViewData["Title"] = "Create business";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-building-add"></i> Create business</h1>
+        <p>Add a new coffee shop tenant.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="Input.BusinessName" class="form-label"></label>
+                    <input asp-for="Input.BusinessName" class="form-control" />
+                    <span asp-validation-for="Input.BusinessName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.Email" class="form-label"></label>
+                    <input asp-for="Input.Email" class="form-control" type="email" placeholder="company@example.com" />
+                    <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    <small class="text-muted">Optional. Used for billing and notifications.</small>
+                </div>
+                <button type="submit" class="btn btn-primary">Create</button>
+                <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

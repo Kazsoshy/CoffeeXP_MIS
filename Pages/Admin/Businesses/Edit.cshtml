@@ -1,0 +1,42 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Businesses.EditModel
+@{
+    ViewData["Title"] = "Edit business";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-pencil-square"></i> Edit business</h1>
+        <p>Update name and subscription for this tenant.</p>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form method="post">
+                <input type="hidden" asp-for="Input.BusinessId" />
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="Input.BusinessName" class="form-label"></label>
+                    <input asp-for="Input.BusinessName" class="form-control" />
+                    <span asp-validation-for="Input.BusinessName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Input.SubscriptionStatus" class="form-label"></label>
+                    <select asp-for="Input.SubscriptionStatus" class="form-control">
+                        <option value="Active">Active</option>
+                        <option value="Trial">Trial</option>
+                        <option value="Suspended">Suspended</option>
+                        <option value="Cancelled">Cancelled</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a asp-page="Index" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+}

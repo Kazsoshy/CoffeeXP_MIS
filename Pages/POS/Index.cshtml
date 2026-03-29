@@ -1,0 +1,517 @@
+@page
+@model CoffeeXP_MIS.Pages.POS.IndexModel
+@{
+    ViewData["Title"] = "Point of Sale";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container pos-page">
+    <div class="page-header">
+        <h1><i class="bi bi-cash-register"></i> Point of Sale</h1>
+        <p class="mb-0">Tap a product to add to cart</p>
+    </div>
+
+    <form method="post" id="posForm">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+        <div class="row">
+            <!-- Product Cards Grid -->
+            <div class="col-lg-7 mb-4">
+                <div class="card pos-products-card">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-box-seam"></i> Products</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="pos-product-grid" id="productGrid">
+                            @foreach (var product in Model.Products)
+                            {
+                                var avail = Model.AvailableQuantity.GetValueOrDefault(product.ProductId, 999);
+                                <div class="pos-product-card @(avail <= 0 ? "out-of-stock" : "")"
+                                     data-product-id="@product.ProductId"
+                                     data-product-name="@product.ProductName"
+                                     data-price="@product.Price"
+                                     data-stock="@avail">
+                                    <div class="pos-product-card-image">
+                                        <i class="bi bi-cup-hot"></i>
+                                    </div>
+                                    <div class="pos-product-card-body">
+                                        <div class="pos-product-card-name">@product.ProductName</div>
+                                        <div class="pos-product-card-price">₱@product.Price.ToString("N2")</div>
+                                        <div class="pos-product-card-stock">
+                                            @if (avail > 0)
+                                            {
+                                                <span class="badge bg-success">@avail in stock</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Out of stock</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        @if (!Model.Products.Any())
+                        {
+                            <div class="pos-empty-products">
+                                <i class="bi bi-box"></i>
+                                <p>No products available. Add products in Admin.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Cart List -->
+                <div class="card mt-3">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="bi bi-cart3"></i> Current Order</h5>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="clearAllBtn">
+                            <i class="bi bi-x-circle"></i> Clear All
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <div id="cartItemsList" class="pos-cart-list">
+                            <div id="cartEmpty" class="pos-cart-empty">
+                                <i class="bi bi-cart-x"></i>
+                                <p>Cart is empty. Select products above.</p>
+                            </div>
+                        </div>
+                        <!-- Hidden inputs for form post - max 30 lines -->
+                        <div id="cartFormInputs">
+                            @for (var i = 0; i < 30; i++)
+                            {
+                                <input type="hidden" name="Lines[@i].ProductId" id="line_@(i)_ProductId" value="0" />
+                                <input type="hidden" name="Lines[@i].Quantity" id="line_@(i)_Quantity" value="0" />
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Panel -->
+            <div class="col-lg-5">
+                <div class="card pos-payment-card sticky-top">
+                    <div class="card-header">
+                        <h5 class="mb-0"><i class="bi bi-calculator"></i> Payment Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-4">
+                            <label class="form-label pos-label">Subtotal</label>
+                            <div class="input-group pos-input-group">
+                                <span class="input-group-text pos-currency">₱</span>
+                                <input type="text" class="form-control text-end fw-bold fs-5 pos-readonly" id="subtotalDisplay" value="0.00" readonly>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="AmountPaid" class="form-label pos-label">Amount Paid</label>
+                            <div class="input-group pos-input-group">
+                                <span class="input-group-text pos-currency">₱</span>
+                                <input asp-for="AmountPaid" class="form-control text-end" type="number" step="0.01" min="0" id="amountPaidInput" placeholder="0.00">
+                            </div>
+                            <span asp-validation-for="AmountPaid" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label pos-label">Change Due</label>
+                            <div class="input-group pos-input-group">
+                                <span class="input-group-text pos-currency">₱</span>
+                                <input type="text" class="form-control text-end fw-bold fs-4 pos-change-display" id="changeDisplay" value="0.00" readonly>
+                            </div>
+                        </div>
+
+                        <hr class="pos-divider">
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg pos-btn-complete">
+                                <i class="bi bi-check-circle-fill"></i> Complete Sale
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-lg" id="cancelBtn">
+                                <i class="bi bi-x-circle"></i> Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+    /* POS layout */
+    .pos-page .page-header { margin-bottom: 28px; }
+    .pos-payment-card.sticky-top { top: 24px; box-shadow: var(--shadow-md); }
+
+    /* Payment panel */
+    .pos-label { color: var(--color-text-dark); font-weight: 600; }
+    .pos-input-group { border-radius: var(--radius-md); overflow: hidden; }
+    .pos-input-group .form-control { color: var(--color-text-dark); }
+    .pos-currency {
+        background: var(--color-beige-medium);
+        color: var(--color-text-dark);
+        font-weight: 600;
+        border-color: var(--color-beige-medium);
+    }
+    .pos-readonly { background-color: var(--color-cream-light); color: var(--color-text-dark); }
+    .pos-change-display { background-color: var(--color-beige-light); color: var(--color-text-dark); }
+    .pos-divider { border-color: var(--color-beige-medium); margin: 1.25rem 0; }
+    .pos-btn-complete { border-radius: var(--radius-md); }
+
+    /* Product grid */
+    .pos-product-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 16px;
+    }
+
+    .pos-product-card {
+        background: white;
+        border: 2px solid var(--color-beige-medium);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        display: flex;
+        flex-direction: column;
+        text-align: center;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .pos-product-card:hover:not(.out-of-stock) {
+        border-color: var(--color-tan-dark);
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .pos-product-card.out-of-stock {
+        opacity: 0.65;
+        cursor: not-allowed;
+        filter: grayscale(0.4);
+    }
+
+    .pos-product-card-image {
+        width: 100%;
+        aspect-ratio: 1;
+        background: linear-gradient(135deg, var(--color-tan-dark) 0%, var(--color-accent) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 2.25rem;
+    }
+
+    .pos-product-card-body { padding: 14px 12px; }
+
+    .pos-product-card-name {
+        font-weight: 600;
+        color: var(--color-text-dark);
+        font-size: 0.9rem;
+        line-height: 1.25;
+        margin-bottom: 6px;
+        min-height: 2.5em;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .pos-product-card-price {
+        font-weight: 700;
+        color: var(--color-tan-dark);
+        font-size: 1rem;
+        margin-bottom: 8px;
+    }
+
+    .pos-product-card-stock .badge {
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .pos-empty-products {
+        text-align: center;
+        padding: 48px 24px;
+        color: var(--color-text-light);
+    }
+    .pos-empty-products i {
+        font-size: 3rem;
+        display: block;
+        margin-bottom: 12px;
+        color: var(--color-beige-medium);
+    }
+
+    /* Cart */
+    .pos-cart-list { min-height: 140px; }
+
+    .pos-cart-empty {
+        text-align: center;
+        padding: 28px 20px;
+        color: var(--color-text-light);
+    }
+    .pos-cart-empty i {
+        font-size: 2.5rem;
+        display: block;
+        margin-bottom: 10px;
+        color: var(--color-beige-medium);
+    }
+
+    .pos-cart-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 14px;
+        background: var(--color-cream-light);
+        border-radius: var(--radius-sm);
+        margin-bottom: 10px;
+        border: 1px solid var(--color-beige-medium);
+    }
+
+    .pos-cart-item-image {
+        width: 44px;
+        height: 44px;
+        background: linear-gradient(135deg, var(--color-tan-dark) 0%, var(--color-beige-medium) 100%);
+        border-radius: var(--radius-sm);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+
+    .pos-cart-item-details { flex: 1; min-width: 0; }
+
+    .pos-cart-item-name {
+        font-weight: 600;
+        color: var(--color-text-dark);
+        font-size: 0.95rem;
+    }
+    .pos-cart-item-price { font-size: 0.85rem; color: var(--color-text-light); }
+
+    .pos-cart-item-qty { display: flex; align-items: center; gap: 6px; }
+    .pos-cart-item-qty input {
+        width: 52px;
+        text-align: center;
+        font-weight: 600;
+        color: var(--color-text-dark);
+        border-radius: 6px;
+    }
+    .pos-cart-item-qty button {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border-radius: 6px;
+        border: 1px solid var(--color-beige-medium);
+        background: white;
+        color: var(--color-tan-dark);
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .pos-cart-item-qty button:hover {
+        background: var(--color-tan-dark);
+        color: white;
+        border-color: var(--color-tan-dark);
+    }
+
+    .pos-cart-item-subtotal {
+        font-weight: 700;
+        color: var(--color-text-dark);
+        min-width: 72px;
+        text-align: right;
+    }
+
+    .pos-cart-item-remove {
+        background: transparent;
+        border: none;
+        color: var(--bs-danger);
+        padding: 6px;
+        cursor: pointer;
+        border-radius: 6px;
+        transition: background 0.2s, color 0.2s;
+    }
+    .pos-cart-item-remove:hover {
+        background: rgba(220, 53, 69, 0.1);
+        color: #b02a37;
+    }
+
+    #changeDisplay.text-success { color: #198754 !important; }
+    #changeDisplay.text-danger { color: #dc3545 !important; }
+</style>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        const products = @Html.Raw(Json.Serialize(Model.Products.Select(p => new { p.ProductId, p.ProductName, Price = p.Price, StockQuantity = Model.AvailableQuantity.GetValueOrDefault(p.ProductId, 999) })));
+        const MAX_LINES = 30;
+        let cart = []; // { productId, name, price, quantity, stock }
+
+        function getProduct(id) {
+            return products.find(p => (p.productId || p.ProductId) === id);
+        }
+
+        function addToCart(productId) {
+            const product = products.find(p => (p.productId || p.ProductId) === productId);
+            if (!product) return;
+            const stock = product.stockQuantity ?? product.StockQuantity;
+            if (stock <= 0) return;
+            const pid = product.productId ?? product.ProductId;
+            const existing = cart.find(c => c.productId === pid);
+            if (existing) {
+                if (existing.quantity >= stock) return;
+                existing.quantity += 1;
+            } else {
+                cart.push({
+                    productId: pid,
+                    name: product.productName ?? product.ProductName,
+                    price: product.price ?? product.Price,
+                    quantity: 1,
+                    stock: stock
+                });
+            }
+            syncFormFromCart();
+            renderCart();
+            updateTotals();
+        }
+
+        function setQuantity(productId, qty) {
+            const item = cart.find(c => c.productId === productId);
+            if (!item) return;
+            const quantity = Math.max(0, Math.min(item.stock, parseInt(qty) || 0));
+            if (quantity === 0) {
+                cart = cart.filter(c => c.productId !== productId);
+            } else {
+                item.quantity = quantity;
+            }
+            syncFormFromCart();
+            renderCart();
+            updateTotals();
+        }
+
+        function removeFromCart(productId) {
+            cart = cart.filter(c => c.productId !== productId);
+            syncFormFromCart();
+            renderCart();
+            updateTotals();
+        }
+
+        function syncFormFromCart() {
+            for (let i = 0; i < MAX_LINES; i++) {
+                const pidInput = document.getElementById(`line_${i}_ProductId`);
+                const qtyInput = document.getElementById(`line_${i}_Quantity`);
+                if (!pidInput || !qtyInput) continue;
+                if (i < cart.length) {
+                    pidInput.value = cart[i].productId;
+                    qtyInput.value = cart[i].quantity;
+                } else {
+                    pidInput.value = '0';
+                    qtyInput.value = '0';
+                }
+            }
+        }
+
+        function renderCart() {
+            const list = document.getElementById('cartItemsList');
+            const empty = document.getElementById('cartEmpty');
+            const existingItems = list.querySelectorAll('.pos-cart-item');
+            existingItems.forEach(el => el.remove());
+
+            if (cart.length === 0) {
+                if (empty) empty.style.display = 'block';
+                return;
+            }
+            if (empty) empty.style.display = 'none';
+
+            cart.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'pos-cart-item';
+                div.innerHTML = `
+                    <div class="pos-cart-item-image"><i class="bi bi-cup-hot"></i></div>
+                    <div class="pos-cart-item-details">
+                        <div class="pos-cart-item-name">${escapeHtml(item.name)}</div>
+                        <div class="pos-cart-item-price">₱${item.price.toFixed(2)} each</div>
+                    </div>
+                    <div class="pos-cart-item-qty">
+                        <button type="button" class="qty-minus" data-id="${item.productId}">−</button>
+                        <input type="number" min="1" max="${item.stock}" value="${item.quantity}" data-id="${item.productId}" class="qty-input form-control form-control-sm">
+                        <button type="button" class="qty-plus" data-id="${item.productId}">+</button>
+                    </div>
+                    <div class="pos-cart-item-subtotal">₱${(item.price * item.quantity).toFixed(2)}</div>
+                    <button type="button" class="pos-cart-item-remove remove-item" data-id="${item.productId}"><i class="bi bi-trash"></i></button>
+                `;
+                list.appendChild(div);
+            });
+
+            list.querySelectorAll('.qty-minus').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseInt(btn.dataset.id);
+                    const item = cart.find(c => c.productId === id);
+                    if (item) setQuantity(id, item.quantity - 1);
+                });
+            });
+            list.querySelectorAll('.qty-plus').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseInt(btn.dataset.id);
+                    const item = cart.find(c => c.productId === id);
+                    if (item) setQuantity(id, item.quantity + 1);
+                });
+            });
+            list.querySelectorAll('.qty-input').forEach(input => {
+                input.addEventListener('change', function() {
+                    setQuantity(parseInt(this.dataset.id), this.value);
+                });
+            });
+            list.querySelectorAll('.remove-item').forEach(btn => {
+                btn.addEventListener('click', () => removeFromCart(parseInt(btn.dataset.id)));
+            });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateTotals() {
+            let subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            const subtotalEl = document.getElementById('subtotalDisplay');
+            if (subtotalEl) {
+                subtotalEl.value = subtotal.toFixed(2);
+                subtotalEl.style.color = 'var(--color-text-dark)';
+            }
+            const amountPaid = parseFloat(document.getElementById('amountPaidInput')?.value || 0);
+            const change = amountPaid - subtotal;
+            const changeEl = document.getElementById('changeDisplay');
+            if (changeEl) {
+                changeEl.value = (change >= 0 ? change : 0).toFixed(2);
+                changeEl.classList.remove('text-success', 'text-danger');
+                if (change > 0) { changeEl.classList.add('text-success'); changeEl.style.color = '#28a745'; }
+                else if (change < 0) { changeEl.classList.add('text-danger'); changeEl.style.color = '#dc3545'; }
+                else changeEl.style.color = 'var(--color-text-dark)';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.pos-product-card:not(.out-of-stock)').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = parseInt(card.dataset.productId);
+                    addToCart(id);
+                });
+            });
+
+            document.getElementById('amountPaidInput')?.addEventListener('input', updateTotals);
+
+            document.getElementById('clearAllBtn')?.addEventListener('click', () => {
+                if (cart.length && confirm('Clear all items from cart?')) {
+                    cart = [];
+                    syncFormFromCart();
+                    renderCart();
+                    updateTotals();
+                }
+            });
+
+            document.getElementById('cancelBtn')?.addEventListener('click', () => {
+                if (confirm('Cancel this transaction?')) window.location.reload();
+            });
+        });
+    </script>
+}

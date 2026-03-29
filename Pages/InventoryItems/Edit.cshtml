@@ -1,0 +1,35 @@
+@page
+@model CoffeeXP_MIS.Pages.InventoryItems.EditModel
+@{
+    ViewData["Title"] = "Edit";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<div class="page-container">
+    <h1>Edit</h1>
+    <form id="editInventoryItemForm" method="post">
+        <input type="hidden" asp-for="InventoryItem.InventoryItemId" />
+        <div class="mb-3">
+            <label asp-for="InventoryItem.ItemName" class="form-label"></label>
+            <input asp-for="InventoryItem.ItemName" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="InventoryItem.Unit" class="form-label"></label>
+            <input asp-for="InventoryItem.Unit" class="form-control" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="InventoryItem.CurrentStock" class="form-label"></label>
+            <input class="form-control" value="@Model.InventoryItem.CurrentStock" readonly />
+            <small class="text-muted">Current stock can only be changed through restocking, POS sales, or stock adjustments.</small>
+        </div>
+        <div class="mb-3">
+            <label asp-for="InventoryItem.ReorderLevel" class="form-label"></label>
+            <input asp-for="InventoryItem.ReorderLevel" class="form-control" type="number" min="0" />
+        </div>
+        <div class="mb-3">
+            <label asp-for="InventoryItem.UnitCost" class="form-label"></label>
+            <input asp-for="InventoryItem.UnitCost" class="form-control" type="number" step="0.01" min="0" />
+        </div>
+        <button type="button" class="btn btn-primary" data-confirm-modal data-confirm-form="editInventoryItemForm" data-confirm-title="Save changes?" data-confirm-description="Inventory item will be updated." data-confirm-submit-text="Save">Save</button>
+        <a asp-page="./Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>

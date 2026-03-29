@@ -1,0 +1,384 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = "/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="login-page-fullscreen">
+    <div class="login-wrapper">
+        <div class="login-left">
+            <div class="login-branding">
+                <img src="~/images/coffeexp-logo.png" alt="CoffeeXP - Coffee Shop Performance & Budget Monitoring System" class="login-brand-logo-img" />
+                <div class="brand-features">
+                    <div class="feature-item">
+                        <i class="bi bi-shield-check"></i>
+                        <span>Secure Access</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-people"></i>
+                        <span>Role-Based System</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="bi bi-clock-history"></i>
+                        <span>24/7 Available</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="login-right">
+            <div class="login-card">
+                <div class="login-card-header">
+                    <h2>Sign In</h2>
+                    <p>Enter your credentials to access the system</p>
+                </div>
+
+                <form id="account" method="post" class="login-form">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Input.Email" class="form-label">
+                            <i class="bi bi-envelope"></i> Email
+                        </label>
+                        <input asp-for="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="Enter your email" />
+                        <span asp-validation-for="Input.Email" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Input.Password" class="form-label">
+                            <i class="bi bi-lock"></i> Password
+                        </label>
+                        <input asp-for="Input.Password" class="form-control" autocomplete="current-password" aria-required="true" placeholder="Enter your password" />
+                        <span asp-validation-for="Input.Password" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" asp-for="Input.RememberMe" />
+                        <label class="form-check-label" asp-for="Input.RememberMe">
+                            Remember me
+                        </label>
+                    </div>
+
+                    <div class="login-actions">
+                        <button id="login-submit" type="submit" class="btn btn-login-primary">
+                            <i class="bi bi-box-arrow-in-right"></i> Sign In
+                        </button>
+                    </div>
+
+                    <div class="login-links">
+                        <a id="forgot-password" asp-page="./ForgotPassword">Forgot your password?</a>
+                    </div>
+                </form>
+
+                <div class="login-footer-info">
+                    <p>
+                        <i class="bi bi-info-circle"></i>
+                        Need access? Contact your system administrator.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --color-cream-light: #FAF7F2;
+        --color-beige-light: #F2EBE3;
+        --color-beige-medium: #D9C9B5;
+        --color-tan-dark: #B8926A;
+        --color-accent: #9B7355;
+        --color-text-dark: #2C2C2C;
+        --color-text-light: #5A5A5A;
+        --shadow-sm: 0 2px 8px rgba(184, 146, 106, 0.12);
+        --shadow-md: 0 6px 20px rgba(184, 146, 106, 0.18);
+    }
+
+    .login-page-fullscreen {
+        width: 100%;
+        min-height: calc(100vh - 70px);
+        background: linear-gradient(135deg, var(--color-cream-light) 0%, var(--color-beige-light) 50%, #F5F0E8 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .login-page-fullscreen::before {
+        content: '';
+        position: absolute;
+        top: -30%;
+        right: -10%;
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(circle, rgba(184, 146, 106, 0.15) 0%, transparent 70%);
+        border-radius: 50%;
+        animation: float 20s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        50% { transform: translate(-30px, -30px) rotate(180deg); }
+    }
+
+    .login-wrapper {
+        max-width: 1200px;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 12px 40px rgba(184, 146, 106, 0.22);
+        overflow: hidden;
+        position: relative;
+        z-index: 1;
+        border: 1px solid var(--color-beige-medium);
+    }
+
+    .login-left {
+        background: linear-gradient(135deg, var(--color-tan-dark) 0%, var(--color-accent) 50%, #8B6914 100%);
+        padding: 60px 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+    }
+
+    .login-branding {
+        text-align: center;
+    }
+
+    .login-brand-logo-img {
+        max-width: 320px;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+        filter: brightness(1.05);
+    }
+
+    .brand-features {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        margin-top: 40px;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-size: 1rem;
+        opacity: 0.9;
+    }
+
+    .feature-item i {
+        font-size: 1.5rem;
+    }
+
+    .login-right {
+        padding: 60px 50px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .login-card {
+        width: 100%;
+        max-width: 450px;
+    }
+
+    .login-card-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .login-card-header h2 {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--color-text-dark);
+        margin-bottom: 10px;
+    }
+
+    .login-card-header p {
+        color: var(--color-text-light);
+        font-size: 0.95rem;
+    }
+
+    .login-form {
+        width: 100%;
+    }
+
+    .form-group {
+        margin-bottom: 20px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: var(--color-text-dark);
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .form-label i {
+        color: var(--color-tan-dark);
+    }
+
+    .form-control {
+        padding: 12px 15px;
+        border: 2px solid var(--color-beige-medium);
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background-color: var(--color-cream-light);
+    }
+
+    .form-control:focus {
+        border-color: var(--color-tan-dark);
+        box-shadow: 0 0 0 0.2rem rgba(184, 146, 106, 0.3);
+        background-color: white;
+        outline: none;
+    }
+
+    .form-check {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .form-check-input {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+    }
+
+    .form-check-label {
+        color: var(--color-text-light);
+        cursor: pointer;
+        user-select: none;
+    }
+
+    .login-actions {
+        margin-top: 30px;
+    }
+
+    .btn-login-primary {
+        width: 100%;
+        padding: 14px;
+        background: linear-gradient(145deg, var(--color-tan-dark) 0%, var(--color-accent) 100%);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: all 0.25s ease;
+        cursor: pointer;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .btn-login-primary:hover {
+        background: linear-gradient(145deg, var(--color-accent) 0%, #7d5a3a 100%);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .login-links {
+        text-align: center;
+        margin-top: 20px;
+    }
+
+    .login-links a {
+        color: var(--color-tan-dark);
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.2s ease;
+    }
+
+    .login-links a:hover {
+        text-decoration: underline;
+        color: var(--color-accent);
+    }
+
+    .login-footer-info {
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid var(--color-beige-light);
+        text-align: center;
+    }
+
+    .login-footer-info p {
+        color: var(--color-text-light);
+        font-size: 0.85rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .login-footer-info i {
+        color: var(--color-tan-dark);
+    }
+
+    .text-danger {
+        color: #dc3545 !important;
+        font-size: 0.875rem;
+    }
+
+    /* Responsive */
+    @@media (max-width: 968px) {
+        .login-wrapper {
+            grid-template-columns: 1fr;
+        }
+
+        .login-left {
+            padding: 40px 30px;
+        }
+
+        .brand-title {
+            font-size: 2.5rem;
+        }
+
+        .brand-logo {
+            width: 100px;
+            height: 100px;
+            font-size: 3rem;
+        }
+
+        .login-right {
+            padding: 40px 30px;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .login-page-fullscreen {
+            padding: 20px 15px;
+        }
+
+        .login-left,
+        .login-right {
+            padding: 30px 20px;
+        }
+
+        .brand-title {
+            font-size: 2rem;
+        }
+
+        .login-card-header h2 {
+            font-size: 1.5rem;
+        }
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

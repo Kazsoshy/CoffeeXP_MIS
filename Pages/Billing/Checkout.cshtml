@@ -1,0 +1,58 @@
+@page
+@model CoffeeXP_MIS.Pages.Billing.CheckoutModel
+@{
+    ViewData["Title"] = "Subscribe to " + Model.PlanName;
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-credit-card"></i> Subscribe to @Model.PlanName</h1>
+        <p>Review your plan and proceed to secure payment</p>
+    </div>
+
+    <div class="card checkout-card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-receipt-cutoff"></i> Order summary</h5>
+        </div>
+        <div class="card-body">
+            @if (!string.IsNullOrEmpty(Model.Error))
+            {
+                <div class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                    <span>@Model.Error</span>
+                </div>
+            }
+            else
+            {
+                <div class="checkout-summary mb-4">
+                    <div class="checkout-summary-row">
+                        <span class="checkout-label">Plan</span>
+                        <span class="checkout-value">@Model.PlanName</span>
+                    </div>
+                    <div class="checkout-summary-row">
+                        <span class="checkout-label">Price</span>
+                        <span class="checkout-value">₱@Model.Amount.ToString("N2") / @Model.BillingCycle</span>
+                    </div>
+                    <div class="checkout-summary-row">
+                        <span class="checkout-label">Max users</span>
+                        <span class="checkout-value">@Model.MaxUsers</span>
+                    </div>
+                </div>
+
+                <form method="post" asp-page-handler="CreatePayment" class="checkout-actions">
+                    <input type="hidden" asp-for="PlanId" />
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        <button type="submit" class="btn btn-primary btn-lg px-4">
+                            <i class="bi bi-lock-fill"></i> Proceed to payment
+                        </button>
+                        <a asp-page="Index" class="btn btn-outline-secondary btn-lg px-4">Cancel</a>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        <i class="bi bi-shield-check"></i> You will be redirected to our secure payment partner to complete the transaction.
+                    </p>
+                </form>
+            }
+        </div>
+    </div>
+</div>

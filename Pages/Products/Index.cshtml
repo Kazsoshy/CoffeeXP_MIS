@@ -1,0 +1,228 @@
+@page
+@model CoffeeXP_MIS.Pages.Products.IndexModel
+@{
+    ViewData["Title"] = "Products";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-box"></i> Products
+        </h1>
+        <p>Manage your product inventory and catalog</p>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar mb-4">
+        <div class="action-bar-content">
+            <a asp-page="Create" class="btn btn-primary">
+                <i class="bi bi-plus-circle"></i> Add New Product
+            </a>
+            @if (Model.ShowDeactivated)
+            {
+                <a asp-page="Index" asp-route-showDeactivated="false" class="btn btn-secondary">
+                    <i class="bi bi-check-circle"></i> Show Active Only
+                </a>
+            }
+            else
+            {
+                <a asp-page="Index" asp-route-showDeactivated="true" class="btn btn-warning">
+                    <i class="bi bi-archive"></i> View Archived
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (Model.ShowDeactivated)
+    {
+        <!-- ARCHIVED PRODUCTS SECTION -->
+        <div class="card-section">
+            <div class="card-header-large">
+                <div class="header-title">
+                    <i class="bi bi-archive"></i>
+                    <h5>Archived Products</h5>
+                </div>
+                <span class="badge badge-warning">@(Model.Product?.Count() ?? 0) archived</span>
+            </div>
+            @if (Model.Product != null && Model.Product.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th><i class="bi bi-box"></i> Product Name</th>
+                                <th><i class="bi bi-calendar"></i> Archived Date</th>
+                                <th><i class="bi bi-gear"></i> Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Product.OrderByDescending(p => p.DeletedAt))
+                            {
+                                <tr class="product-row">
+                                    <td>
+                                        <div class="product-name-badge">
+                                            <i class="bi bi-box-seam"></i>
+                                            <span class="name-cell">@item.ProductName</span>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="inv-cell inv-stock">
+                                            @(item.DeletedAt?.ToString("MMM dd, yyyy HH:mm") ?? "—")
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="action-links">
+                                            <form method="post" asp-page-handler="Restore" asp-route-id="@item.ProductId" class="d-inline">
+                                                <button type="submit" class="btn btn-success btn-sm">
+                                                    <i class="bi bi-arrow-counterclockwise"></i> Restore
+                                                </button>
+                                            </form>
+                                            @if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+                                            {
+                                                @if (Model.CanPermanentDelete.GetValueOrDefault(item.ProductId))
+                                                {
+                                                    <form id="permanentDeleteForm-@item.ProductId" method="post" asp-page-handler="PermanentDelete" asp-route-id="@item.ProductId" class="d-inline">
+                                                        <button type="button" class="btn btn-danger btn-sm" data-confirm-modal data-confirm-form="permanentDeleteForm-@item.ProductId" data-confirm-title="Permanently Delete?" data-confirm-description="This product will be permanently deleted. This action cannot be undone." data-confirm-submit-text="Permanently Delete" data-confirm-destructive="true">
+                                                            <i class="bi bi-trash3"></i> Delete
+                                                        </button>
+                                                    </form>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small" title="Product has sales; cannot be permanently deleted.">
+                                                        <i class="bi bi-lock"></i> Cannot delete (has sales)
+                                                    </span>
+                                                }
+                                            }
+                                            <a asp-page="./Details" asp-route-id="@item.ProductId" class="btn btn-info btn-sm">
+                                                <i class="bi bi-eye"></i> View
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h3>No Archived Products</h3>
+                        <p>All your products are active. Archive products here when deactivating them.</p>
+                        <a asp-page="Index" asp-route-showDeactivated="false" class="btn btn-primary mt-3">
+                            <i class="bi bi-check-circle"></i> Show Active Products
+                        </a>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (Model.Product != null && Model.Product.Any())
+    {
+        <!-- ACTIVE PRODUCTS SECTION -->
+        <div class="card-section">
+            <div class="card-header-large">
+                <div class="header-title">
+                    <i class="bi bi-box-seam"></i>
+                    <h5>Active Products</h5>
+                </div>
+                <span class="badge badge-success">@Model.Product.Count() products</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped" id="productsTable">
+                    <thead>
+                        <tr>
+                            <th><i class="bi bi-box"></i> Product Name</th>
+                            <th class="text-end"><i class="bi bi-currency-dollar"></i> Price</th>
+                            <th><i class="bi bi-tags"></i> Category</th>
+                            <th><i class="bi bi-gear"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Product.OrderBy(p => p.ProductName))
+                        {
+                            <tr class="product-row">
+                                <td>
+                                    <div class="product-name-badge">
+                                        <i class="bi bi-box-seam"></i>
+                                        <span class="name-cell"><strong>@item.ProductName</strong></span>
+                                    </div>
+                                </td>
+                                <td class="text-end">
+                                    <span class="price-badge">₱@item.Price.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="category-badge">
+                                        <i class="bi bi-tag"></i>
+                                        @(item.Category?.CategoryName ?? "Uncategorized")
+                                    </span>
+                                </td>
+                                <td>
+                                    <div class="action-links">
+                                        <a asp-page="./Ingredients" asp-route-id="@item.ProductId" class="btn btn-info btn-sm" title="Manage Recipe">
+                                            <i class="bi bi-cup"></i> Recipe
+                                        </a>
+                                        <a asp-page="./Edit" asp-route-id="@item.ProductId" class="btn btn-secondary btn-sm">
+                                            <i class="bi bi-pencil"></i> Edit
+                                        </a>
+                                        <a asp-page="./Details" asp-route-id="@item.ProductId" class="btn btn-info btn-sm">
+                                            <i class="bi bi-eye"></i> View
+                                        </a>
+                                        <form id="archiveProductForm-@item.ProductId" method="post" asp-page="./Delete" asp-route-id="@item.ProductId" class="d-inline">
+                                            <button type="button" class="btn btn-warning btn-sm" data-confirm-modal data-confirm-form="archiveProductForm-@item.ProductId" data-confirm-title="Archive Product?" data-confirm-description="This product will be moved to archived. You can restore it later." data-confirm-submit-text="Archive" data-confirm-destructive="false">
+                                                <i class="bi bi-archive"></i> Archive
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- EMPTY STATE -->
+        <div class="card-section">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="bi bi-inbox"></i>
+                    <h3>No Products Yet</h3>
+                    <p>Start building your menu by creating your first product.</p>
+                    <a asp-page="Create" class="btn btn-primary btn-lg mt-4">
+                        <i class="bi bi-plus-circle"></i> Create First Product
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        if (typeof $ !== 'undefined' && $.fn.DataTable && document.getElementById('productsTable')) {
+            $('#productsTable').DataTable({
+                order: [[0, 'asc']],
+                pageLength: 15,
+                lengthMenu: [[10, 15, 25, 50], [10, 15, 25, 50]],
+                language: { 
+                    search: 'Search products:', 
+                    lengthMenu: 'Show _MENU_ entries',
+                    info: 'Showing _START_ to _END_ of _TOTAL_ products',
+                    emptyTable: 'No products found'
+                },
+                dom: '<"datatable-controls-container-top"lf>rt<"datatable-controls-container-bottom"ip>',
+                columnDefs: [
+                    { orderable: true, targets: [0, 2] },
+                    { orderable: true, targets: [1] }
+                ]
+            });
+        }
+    </script>
+}

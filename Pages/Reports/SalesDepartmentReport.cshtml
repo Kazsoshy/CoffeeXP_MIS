@@ -1,0 +1,184 @@
+@page
+@model CoffeeXP_MIS.Pages.Reports.SalesDepartmentReportModel
+@{
+    ViewData["Title"] = "Sales Department Report";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-receipt-cutoff"></i> Sales Department Report</h1>
+        <p>Departmental report for sales team performance and transactions</p>
+    </div>
+
+    <!-- Date range filter -->
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-funnel"></i> Period filter</h5></div>
+        <div class="card-body">
+            <form method="get" class="d-flex flex-wrap align-items-end gap-3 filter-bar">
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">From</label>
+                    <input type="date" asp-for="StartDate" class="form-control" />
+                </div>
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">To</label>
+                    <input type="date" asp-for="EndDate" class="form-control" />
+                </div>
+                <div class="mt-2 mt-sm-0">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel"></i> Apply
+                    </button>
+                </div>
+            </form>
+            <div class="mt-4 d-flex align-items-center flex-wrap gap-3">
+                <a asp-page="/Reports/SalesDepartmentReport" asp-page-handler="ExportCsv" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" class="btn btn-secondary">
+                    <i class="bi bi-download"></i> Export CSV
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-label">Total Sales</div>
+                <div class="stat-value">&#8369;@Model.TotalSales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-label">Transactions</div>
+                <div class="stat-value">@Model.TransactionCount</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-label">Average Order Value</div>
+                <div class="stat-value">&#8369;@Model.AverageOrderValue.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-label">Items / Transaction</div>
+                <div class="stat-value">@Model.AverageItemsPerTransaction.ToString("F1")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-bar-chart-line"></i> Sales by Staff</h5></div>
+                <div class="card-body" style="height:280px;">
+                    <canvas id="salesDeptStaffChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-7 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-people"></i> Sales Team Comparative Performance</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Staff</th>
+                                <th class="text-end">Transactions</th>
+                                <th class="text-end">Total Sales</th>
+                                <th class="text-end">Avg Ticket</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.StaffPerformance.Any())
+                            {
+                                @foreach (var row in Model.StaffPerformance)
+                                {
+                                    <tr>
+                                        <td>@row.StaffName</td>
+                                        <td class="text-end">@row.TransactionCount</td>
+                                        <td class="text-end">&#8369;@row.TotalSales.ToString("N2")</td>
+                                        <td class="text-end">&#8369;@row.AverageTicket.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="4" class="text-center text-muted">No sales records in selected period.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-trophy"></i> Top Products</h5></div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th class="text-end">Qty</th>
+                                <th class="text-end">Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.TopProducts.Any())
+                            {
+                                @foreach (var p in Model.TopProducts)
+                                {
+                                    <tr>
+                                        <td>@p.ProductName</td>
+                                        <td class="text-end">@p.QuantitySold</td>
+                                        <td class="text-end">&#8369;@p.Revenue.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr><td colspan="3" class="text-center text-muted">No product sales in selected period.</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            if (typeof Chart === 'undefined') return;
+            var rows = @Html.Raw(Json.Serialize(Model.StaffPerformance));
+            if (!rows || !rows.length) return;
+
+            new Chart(document.getElementById('salesDeptStaffChart'), {
+                type: 'bar',
+                data: {
+                    labels: rows.map(function (x) { return x.staffName; }),
+                    datasets: [{
+                        label: 'Total Sales',
+                        data: rows.map(function (x) { return x.totalSales; }),
+                        backgroundColor: '#B8926A',
+                        borderColor: '#9B7355',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true },
+                        x: { ticks: { maxRotation: 45, minRotation: 0 } }
+                    }
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,42 @@
+@page
+@model CoffeeXP_MIS.Pages.InventoryItems.DetailsModel
+@{
+    ViewData["Title"] = "Item details";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<div class="page-container">
+    <h1>@Model.InventoryItem.ItemName</h1>
+    <div class="card mt-3">
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-3">Unit</dt>
+                <dd class="col-sm-9">@Model.InventoryItem.Unit</dd>
+                <dt class="col-sm-3">Current stock</dt>
+                <dd class="col-sm-9">@Model.InventoryItem.CurrentStock</dd>
+                <dt class="col-sm-3">Reorder level</dt>
+                <dd class="col-sm-9">@Model.InventoryItem.ReorderLevel</dd>
+                <dt class="col-sm-3">Unit cost</dt>
+                <dd class="col-sm-9">@Model.InventoryItem.UnitCost.ToString("N2")</dd>
+            </dl>
+            <a asp-page="./Edit" asp-route-id="@Model.InventoryItem.InventoryItemId" class="btn btn-primary">Edit</a>
+            <a asp-page="./Index" class="btn btn-outline-secondary">Back</a>
+        </div>
+    </div>
+    @if (Model.InventoryItem.ProductIngredients?.Any() == true)
+    {
+        <div class="card mt-3">
+            <div class="card-header">Used in products</div>
+            <div class="card-body">
+                <ul class="list-group">
+                    @foreach (var pi in Model.InventoryItem.ProductIngredients)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            @(pi.Product?.ProductName ?? "-")
+                            <span>@pi.QuantityRequired per unit</span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    }
+</div>

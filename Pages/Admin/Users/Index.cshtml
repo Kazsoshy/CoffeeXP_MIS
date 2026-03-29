@@ -1,0 +1,196 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = Model.IsSuperAdminView ? "Admin Accounts" : "User Management";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h1 class="mb-1">
+                <i class="bi @(Model.IsSuperAdminView ? "bi-person-badge" : "bi-people")"></i>
+                @(Model.IsSuperAdminView ? "Admin Accounts" : "User management")
+            </h1>
+            <p class="mb-0 small text-white">
+                @if (Model.IsSuperAdminView)
+                {
+                    <text>Manage tenant administrators across all businesses.</text>
+                }
+                else
+                {
+                    <text>Users you create are automatically assigned to your business and listed here. This is your company's team (Barista, Manager, Accountant, etc.).</text>
+                }
+            </p>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            @if (Model.IsSuperAdminView)
+            {
+                <form method="get" class="d-flex gap-2" role="search" id="admin-search-form">
+                    <input type="hidden" name="showDeactivated" value="@Model.ShowDeactivated" />
+                    <input type="hidden" name="page" value="1" />
+                    <input name="Search" value="@Model.Search" id="admin-search-input" class="form-control form-control-sm" style="width: 180px;" placeholder="Search admin..." autocomplete="off" />
+                </form>
+            }
+            <a asp-page="Create" class="btn btn-primary btn-sm"><i class="bi bi-person-plus"></i> @(Model.IsSuperAdminView ? "Create Admin" : "Create user")</a>
+        </div>
+    </div>
+
+    @if (!Model.ShowDeactivated)
+    {
+        <div class="mb-3">
+            <a asp-page="Index" asp-route-showDeactivated="true" asp-route-Search="@Model.Search" asp-route-page="1" class="btn btn-outline-brown btn-sm"><i class="bi bi-archive"></i> View deactivated users</a>
+        </div>
+    }
+    else
+    {
+        <div class="mb-3">
+            <a asp-page="Index" asp-route-showDeactivated="false" asp-route-Search="@Model.Search" asp-route-page="1" class="btn btn-outline-secondary btn-sm">Show active only</a>
+        </div>
+    }
+
+    @if (Model.Users != null && Model.Users.Any())
+    {
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 align-middle">
+                    <thead>
+                        <tr>
+                            <th>Admin</th>
+                            <th>Email</th>
+                            @if (Model.IsSuperAdminView)
+                            {
+                                <th>Business</th>
+                            }
+                            <th>Role</th>
+                            <th>Status</th>
+                            @if (Model.IsSuperAdminView)
+                            {
+                                <th>Last Login</th>
+                            }
+                            <th style="width: 80px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model.Users)
+                        {
+                            <tr>
+                                <td>@(string.IsNullOrEmpty(user.DisplayName) ? "—" : user.DisplayName)</td>
+                                <td><strong>@user.Email</strong></td>
+                                @if (Model.IsSuperAdminView)
+                                {
+                                    <td>@(user.BusinessName ?? "—")</td>
+                                }
+                                <td>
+                                    @(user.Roles.Any() ? string.Join(", ", user.Roles) : "—")
+                                </td>
+                                <td>
+                                    @if (user.IsActive)
+                                    {
+                                        <span class="badge bg-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Deactivated</span>
+                                    }
+                                </td>
+                                @if (Model.IsSuperAdminView)
+                                {
+                                    <td>@user.LastLoginDisplay</td>
+                                }
+                                <td>
+                                    <div class="dropdown dropup position-static">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-label="Actions">⋮</button>
+                                        <ul class="dropdown-menu dropdown-menu-end">
+                                            <li><a class="dropdown-item" asp-page="Details" asp-route-id="@user.Id"><i class="bi bi-person"></i> View Profile</a></li>
+                                            @if (user.IsActive && user.Id != User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                            {
+                                                <li><a class="dropdown-item" asp-page="ResetPassword" asp-route-id="@user.Id"><i class="bi bi-key"></i> Reset Password</a></li>
+                                                <li><hr class="dropdown-divider" /></li>
+                                                @if (User.IsInRole("SuperAdmin") || (!user.Roles.Contains("SuperAdmin") && !user.Roles.Contains("Admin")))
+                                                {
+                                                    <li>
+                                                        <form method="post" asp-page-handler="Deactivate" asp-route-id="@user.Id" class="d-inline" id="deactivate-form-@user.Id">
+                                                            <button type="button" class="dropdown-item text-deactivate-visible" data-confirm-modal data-confirm-form="deactivate-form-@user.Id" data-confirm-title="@(Model.IsSuperAdminView ? "Deactivate admin?" : "Deactivate user?")" data-confirm-description="They will no longer be able to log in." data-confirm-submit-text="Deactivate" data-confirm-destructive="true"><i class="bi bi-person-x"></i> @(Model.IsSuperAdminView ? "Deactivate Admin" : "Deactivate user")</button>
+                                                        </form>
+                                                    </li>
+                                                }
+                                            }
+                                            @if (!user.IsActive)
+                                            {
+                                                <li><hr class="dropdown-divider" /></li>
+                                                <li>
+                                                    <form method="post" asp-page-handler="Reactivate" asp-route-id="@user.Id" class="d-inline">
+                                                        <button type="submit" class="dropdown-item text-success"><i class="bi bi-play-circle"></i> Reactivate</button>
+                                                    </form>
+                                                </li>
+                                            }
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (Model.TotalPages > 1)
+            {
+                <div class="card-footer table-pagination-footer">
+                    <small class="text-muted">Showing @((Model.PageNumber - 1) * Model.PageSize + 1)–@(Math.Min(Model.PageNumber * Model.PageSize, Model.TotalCount)) of @Model.TotalCount</small>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                                <a class="page-link" asp-route-page="@(Model.PageNumber - 1)" asp-route-Search="@Model.Search" asp-route-showDeactivated="@Model.ShowDeactivated">Previous</a>
+                            </li>
+                            @for (var i = 1; i <= Math.Min(Model.TotalPages, 5); i++)
+                            {
+                                var p = i;
+                                <li class="page-item @(p == Model.PageNumber ? "active" : "")">
+                                    <a class="page-link" asp-route-page="@p" asp-route-Search="@Model.Search" asp-route-showDeactivated="@Model.ShowDeactivated">@p</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" asp-route-page="@(Model.PageNumber + 1)" asp-route-Search="@Model.Search" asp-route-showDeactivated="@Model.ShowDeactivated">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body">
+                <div class="empty-state">
+                    <i class="bi @(Model.IsSuperAdminView ? "bi-person-badge" : "bi-people")"></i>
+                    <h3>@(Model.IsSuperAdminView ? "No Admin accounts" : "No users found")</h3>
+                    <p>@(Model.IsSuperAdminView ? "Create an Admin and assign them to a business from Businesses, or create one here." : "Create a user for your business.")</p>
+                    <a asp-page="Create" class="btn btn-primary mt-3">
+                        <i class="bi bi-person-plus"></i> @(Model.IsSuperAdminView ? "Create Admin" : "Create user")
+                    </a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.IsSuperAdminView)
+{
+@section Scripts {
+<script>
+(function () {
+    var form = document.getElementById('admin-search-form');
+    var input = document.getElementById('admin-search-input');
+    if (form && input) {
+        var debounceMs = 350;
+        var timer = null;
+        input.addEventListener('input', function () {
+            clearTimeout(timer);
+            timer = setTimeout(function () { form.submit(); }, debounceMs);
+        });
+    }
+})();
+</script>
+}
+}

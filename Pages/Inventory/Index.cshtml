@@ -1,0 +1,193 @@
+@page
+@model CoffeeXP_MIS.Pages.Inventory.IndexModel
+@{
+    ViewData["Title"] = "Inventory";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-boxes"></i> Inventory
+        </h1>
+        <p>Monitor stock levels and manage inventory across your items</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Total Items</span>
+                </div>
+                <div class="kpi-value">@Model.InventoryItems.Count</div>
+                <small class="text-muted">items in inventory</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Low Stock</span>
+                </div>
+                <div class="kpi-value" style="color: #8B4C4C;">@Model.LowStockCount</div>
+                <small class="text-muted">at or below reorder level</small>
+            </div>
+        </div>
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="kpi-card">
+                <div class="kpi-header">
+                    <span class="kpi-label">Inventory Value</span>
+                </div>
+                <div class="kpi-value">₱@Model.TotalInventoryValueAtCost.ToString("N0")</div>
+                <small class="text-muted">at cost</small>
+            </div>
+        </div>
+        @if (Model.CanViewLogs)
+        {
+            <div class="col-lg-3 col-md-6 mb-3">
+                <a asp-page="Logs" class="text-decoration-none">
+                    <div class="kpi-card" style="cursor: pointer; transition: all 0.3s ease;">
+                        <div class="kpi-header">
+                            <span class="kpi-label">Inventory Logs</span>
+                        </div>
+                        <div class="kpi-value"><i class="bi bi-arrow-right"></i></div>
+                        <small class="text-muted">view history</small>
+                    </div>
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar mb-4">
+        <div class="action-bar-content">
+            @if (Model.CanRestockDirectly)
+            {
+                <a asp-page="Restock" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-in-down"></i> Restock Items
+                </a>
+            }
+            @if (Model.CanRequestStock)
+            {
+                <a asp-page="RequestStock" class="btn btn-secondary">
+                    <i class="bi bi-plus-circle"></i> Request Stock
+                </a>
+                <a asp-page="MyStockRequests" class="btn btn-info">
+                    <i class="bi bi-inbox"></i> My Requests
+                </a>
+            }
+            @if (Model.CanManageItems)
+            {
+                <a asp-page="/InventoryItems/Index" class="btn btn-secondary">
+                    <i class="bi bi-box-seam"></i> Manage Items
+                </a>
+            }
+            @if (Model.LowStockOnly)
+            {
+                <a asp-page="Index" asp-route-lowStockOnly="false" class="btn btn-secondary">
+                    <i class="bi bi-list-ul"></i> Show All Items
+                </a>
+            }
+            else
+            {
+                <a asp-page="Index" asp-route-lowStockOnly="true" class="btn btn-warning">
+                    <i class="bi bi-exclamation-triangle"></i> Low Stock Only (@Model.LowStockCount)
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Inventory Items Table -->
+    <div class="card-section">
+        <div class="card-header-large">
+            <div class="header-title">
+                <i class="bi bi-list-check"></i>
+                <h5>Inventory Items @(Model.LowStockOnly ? " (Low Stock Only)" : "")</h5>
+            </div>
+            <span class="badge badge-success">@Model.InventoryItems.Count items</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-striped" id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th><i class="bi bi-box-seam"></i> Item Name</th>
+                        <th><i class="bi bi-ruler"></i> Unit</th>
+                        <th class="text-end"><i class="bi bi-stack"></i> Current Stock</th>
+                        <th class="text-end"><i class="bi bi-arrow-repeat"></i> Reorder Level</th>
+                        <th class="text-end"><i class="bi bi-currency-dollar"></i> Unit Cost</th>
+                        <th><i class="bi bi-speedometer2"></i> Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.InventoryItems)
+                    {
+                        <tr class="product-row">
+                            <td>
+                                <div class="product-name-badge">
+                                    <i class="bi bi-box-seam"></i>
+                                    <span class="name-cell"><strong>@item.ItemName</strong></span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="inv-cell inv-unit">@item.Unit</span>
+                            </td>
+                            <td class="text-end">
+                                <span class="inv-cell inv-stock @(item.CurrentStock < IndexModel.LowStockThreshold ? "inv-stock-low" : "")">
+                                     @item.CurrentStock
+                                 </span>
+                            </td>
+                            <td class="text-end">
+                                <span class="inv-cell inv-reorder">@item.ReorderLevel</span>
+                            </td>
+                            <td class="text-end">
+                                <span class="inv-cell inv-unit-cost">₱@item.UnitCost.ToString("N2")</span>
+                            </td>
+                            <td>
+                                @if (item.CurrentStock < IndexModel.LowStockThreshold)
+                                {
+                                    <span class="inv-status inv-status-low">
+                                        <i class="bi bi-exclamation-triangle-fill"></i> Low Stock
+                                    </span>
+                                    @if (Model.CanRequestStock)
+                                    {
+                                        <a asp-page="RequestStock" asp-route-inventoryItemId="@item.InventoryItemId" class="btn btn-warning btn-sm ms-2">
+                                            <i class="bi bi-plus-circle"></i> Request
+                                        </a>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="inv-status inv-status-ok">
+                                        <i class="bi bi-check-circle-fill"></i> In Stock
+                                    </span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        if (typeof $ !== 'undefined' && $.fn.DataTable && document.getElementById('inventoryTable')) {
+            $('#inventoryTable').DataTable({
+                order: [[0, 'asc']],
+                pageLength: 15,
+                lengthMenu: [[10, 15, 25, 50], [10, 15, 25, 50]],
+                language: { 
+                    search: 'Search items:', 
+                    lengthMenu: 'Show _MENU_ entries',
+                    info: 'Showing _START_ to _END_ of _TOTAL_ items',
+                    emptyTable: 'No inventory items found'
+                },
+                dom: '<"datatable-controls-container-top"lf>rt<"datatable-controls-container-bottom"ip>',
+                columnDefs: [
+                    { orderable: true, targets: [0, 1, 2, 3, 4, 5] }
+                ]
+            });
+        }
+    </script>
+}

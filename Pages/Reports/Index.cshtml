@@ -1,0 +1,587 @@
+@page
+@model CoffeeXP_MIS.Pages.Reports.IndexModel
+@{
+    ViewData["Title"] = "Reports & Analytics";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-graph-up"></i> Reports & Analytics
+        </h1>
+        <p>View sales, inventory, and financial reports</p>
+    </div>
+
+    <!-- Summary Cards (real data) -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-day"></i></div>
+                <div class="stat-label">Today's Sales</div>
+                <div class="stat-value">₱@Model.DailySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-week"></i></div>
+                <div class="stat-label">This Week</div>
+                <div class="stat-value">₱@Model.WeeklySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-month"></i></div>
+                <div class="stat-label">This Month</div>
+                <div class="stat-value">₱@Model.MonthlySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card @(Model.LowStockCount > 0 ? "stat-card-warning" : "")">
+                <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                <div class="stat-label">Low Stock (&lt;@IndexModel.LowStockThreshold)</div>
+                <div class="stat-value">@Model.LowStockCount</div>
+                @if (Model.LowStockCount > 0)
+                {
+                    <a asp-page="/Inventory/Index" class="small">View</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Date range filter -->
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-funnel"></i> Sales in period</h5></div>
+        <div class="card-body">
+            <form method="get" class="d-flex flex-wrap align-items-end gap-3 filter-bar">
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">From</label>
+                    <input type="date" asp-for="StartDate" class="form-control" />
+                </div>
+                <div class="flex-grow-1" style="min-width: 140px;">
+                    <label class="form-label mb-1">To</label>
+                    <input type="date" asp-for="EndDate" class="form-control" />
+                </div>
+                <div class="mt-2 mt-sm-0">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-funnel"></i> Apply
+                    </button>
+                </div>
+            </form>
+            <div class="mt-4 d-flex align-items-center flex-wrap gap-3">
+                <div>
+                    <strong>@Model.PeriodTransactionCount</strong> transactions · Total <strong>₱@Model.PeriodTotal.ToString("N2")</strong>
+                </div>
+                <div class="action-links">
+                    <a asp-page="Index" asp-page-handler="ExportCsv" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" class="btn btn-secondary btn-sm">
+                        <i class="bi bi-file-earmark-csv"></i> Export Sales CSV
+                    </a>
+                    <a asp-page="Index" asp-page-handler="ExportFinanceReport" asp-route-startDate="@Model.StartDate?.ToString("yyyy-MM-dd")" asp-route-endDate="@Model.EndDate?.ToString("yyyy-MM-dd")" class="btn btn-info btn-sm">
+                        <i class="bi bi-file-earmark-pdf"></i> Export Finance Report
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Accounting & Finance Summary (profit margins, COGS) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-calculator"></i> Accounting & Finance Summary</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Revenue, cost of goods sold, and profit margin for the selected period. Use "Export Finance Report" above for accounting records.</p>
+                    <div class="row g-3">
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                                <div class="stat-label">Revenue (period)</div>
+                                <div class="stat-value">₱@Model.PeriodTotal.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="bi bi-bag"></i></div>
+                                <div class="stat-label">COGS (period)</div>
+                                <div class="stat-value">₱@Model.PeriodCogs.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                                <div class="stat-label">Gross profit</div>
+                                <div class="stat-value">₱@Model.PeriodGrossProfit.ToString("N2")</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6">
+                            <div class="stat-card">
+                                <div class="stat-icon"><i class="bi bi-percent"></i></div>
+                                <div class="stat-label">Gross margin %</div>
+                                <div class="stat-value">@Model.PeriodMarginPercent.ToString("F1")%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Grid (2 columns) -->
+    <div class="row mb-4">
+        <!-- Sales by Category -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Sales by category</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="reportChartCategory" class="report-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top 10 Products -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Top 10 products</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="reportChartTopProducts" class="report-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- More Charts Grid (2 columns) -->
+    <div class="row mb-4">
+        <!-- Revenue by Year -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up-arrow"></i> Revenue by year</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="reportChartRevenueYear" class="report-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actual vs Projected Budget -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bank"></i> Actual vs projected budget</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="reportChartBudgetVsActual" class="report-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales in period table (DataTables) -->
+    <div class="card-section">
+        <div class="card-header-large">
+            <div class="header-title">
+                <i class="bi bi-receipt"></i>
+                <h5>Sales List</h5>
+            </div>
+            <span class="badge badge-success">@Model.SalesInPeriod.Count() sales (up to 500)</span>
+        </div>
+        <div class="table-responsive">
+            @if (Model.SalesInPeriod.Any())
+            {
+                <table class="table table-striped" id="salesTable">
+                    <thead>
+                        <tr>
+                            <th><i class="bi bi-calendar"></i> Date & Time</th>
+                            <th><i class="bi bi-hashtag"></i> Sale #</th>
+                            <th class="text-end"><i class="bi bi-currency-dollar"></i> Amount</th>
+                            <th><i class="bi bi-person"></i> Sold By</th>
+                            <th><i class="bi bi-gear"></i> Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.SalesInPeriod.OrderByDescending(s => s.SaleDate))
+                        {
+                            <tr class="product-row">
+                                <td>
+                                    <strong>@row.SaleDate.ToString("MMM dd, yyyy HH:mm")</strong>
+                                </td>
+                                <td>
+                                    <span class="inv-cell inv-unit">#@row.SaleId</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="price-badge">₱@row.TotalAmount.ToString("N2")</span>
+                                </td>
+                                <td>
+                                    <span class="text-muted">@row.SoldByEmail</span>
+                                </td>
+                                <td>
+                                    <a asp-page="/Sales/Details" asp-route-id="@row.SaleId" class="btn btn-info btn-sm">
+                                        <i class="bi bi-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <div class="card-body">
+                    <div class="empty-state">
+                        <i class="bi bi-inbox"></i>
+                        <h4>No Sales</h4>
+                        <p class="text-muted">No sales transactions in the selected period.</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Quick links -->
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-graph-up-arrow"></i> Executive Summary</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">High-level strategic overview with trends and status indicators</p>
+                    <div class="action-links">
+                        <a asp-page="/Reports/ExecutiveSummaryReport" class="btn btn-primary btn-sm">
+                            <i class="bi bi-graph-up-arrow"></i> Executive Summary
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-speedometer2"></i> Operational Insights</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Real-time operational metrics and performance indicators</p>
+                    <div class="action-links">
+                        <a asp-page="/Reports/OperationalDashboard" class="btn btn-primary btn-sm">
+                            <i class="bi bi-speedometer2"></i> Operational Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-graph-up"></i> Budget Analysis</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Detailed budget performance and variance trends</p>
+                    <div class="action-links">
+                        <a asp-page="/Reports/BudgetVarianceAnalysis" class="btn btn-primary btn-sm">
+                            <i class="bi bi-bank"></i> Budget Variance Analysis
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-cash-stack"></i> Sales & Reports</h5></div>
+                <div class="card-body">
+                    <div class="action-links">
+                        <a asp-page="/Sales/Index" class="btn btn-primary btn-sm">
+                            <i class="bi bi-receipt"></i> View all sales
+                        </a>
+                        <a asp-page="/Budgets/Index" class="btn btn-secondary btn-sm">
+                            <i class="bi bi-wallet2"></i> Budgets
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-boxes"></i> Inventory</h5></div>
+                <div class="card-body">
+                    <div class="action-links">
+                        <a asp-page="/Inventory/Index" class="btn btn-primary btn-sm">
+                            <i class="bi bi-boxes"></i> Stock levels
+                        </a>
+                        <a asp-page="/Inventory/Logs" class="btn btn-secondary btn-sm">
+                            <i class="bi bi-journal-text"></i> Inventory logs
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-diagram-3"></i> Departmental Reports</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">Role-based departmental processing reports for Sales, Finance, and Operations</p>
+                    <div class="action-links">
+                        <a asp-page="/Reports/SalesDepartmentReport" class="btn btn-primary btn-sm">
+                            <i class="bi bi-receipt-cutoff"></i> Sales Dept
+                        </a>
+                        <a asp-page="/Reports/FinanceDepartmentReport" class="btn btn-secondary btn-sm">
+                            <i class="bi bi-calculator"></i> Finance Dept
+                        </a>
+                        <a asp-page="/Reports/OperationsDepartmentReport" class="btn btn-info btn-sm">
+                            <i class="bi bi-boxes"></i> Operations Dept
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function() {
+            var startDate = '@(Model.StartDate?.ToString("yyyy-MM-dd") ?? "")';
+            var endDate = '@(Model.EndDate?.ToString("yyyy-MM-dd") ?? "")';
+            var q = '&start=' + startDate + '&end=' + endDate;
+
+            if (typeof Chart !== 'undefined') {
+                var colors = ['#C9B59C', '#D9CFC7', '#a08060', '#8B7355', '#6B5344', '#EFE9E3', '#9c7d5c', '#7d6b5a'];
+                var accentColor = '#B8926A';
+                
+                // Sales by Category (Pie Chart)
+                fetch('/api/charts/sales-by-category?' + q, { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!data.length) data = [{ label: 'No data', value: 1 }];
+                        new Chart(document.getElementById('reportChartCategory'), {
+                            type: 'doughnut',
+                            data: { 
+                                labels: data.map(function(x) { return x.label; }), 
+                                datasets: [{ 
+                                    data: data.map(function(x) { return x.value; }), 
+                                    backgroundColor: colors,
+                                    borderColor: '#fff',
+                                    borderWidth: 2
+                                }] 
+                            },
+                            options: { 
+                                responsive: true, 
+                                maintainAspectRatio: true,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom',
+                                        labels: {
+                                            font: { size: 11 },
+                                            padding: 12,
+                                            usePointStyle: true
+                                        }
+                                    },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                        titleFont: { size: 12 },
+                                        bodyFont: { size: 11 },
+                                        padding: 8,
+                                        displayColors: true,
+                                        borderColor: accentColor,
+                                        borderWidth: 1,
+                                        callbacks: {
+                                            label: function(context) {
+                                                return '₱' + context.parsed.toFixed(2);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }).catch(function() {});
+                
+                // Top 10 Products (Horizontal Bar Chart)
+                fetch('/api/charts/top-products?limit=10' + q, { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!data.length) data = [{ productName: 'No data', revenue: 0 }];
+                        new Chart(document.getElementById('reportChartTopProducts'), {
+                            type: 'bar',
+                            data: { 
+                                labels: data.map(function(x) { return x.productName; }), 
+                                datasets: [{ 
+                                    label: 'Revenue (₱)', 
+                                    data: data.map(function(x) { return x.revenue; }), 
+                                    backgroundColor: accentColor,
+                                    borderColor: '#9B7355',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                }] 
+                            },
+                            options: { 
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                indexAxis: 'y',
+                                scales: { 
+                                    x: { 
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                        ticks: { font: { size: 10 }, callback: function(v) { return '₱' + v.toFixed(0); } }
+                                    },
+                                    y: { 
+                                        grid: { display: false },
+                                        ticks: { font: { size: 10 } }
+                                    }
+                                },
+                                plugins: {
+                                    legend: { display: false },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                        titleFont: { size: 12 },
+                                        bodyFont: { size: 11 },
+                                        padding: 8,
+                                        borderColor: accentColor,
+                                        borderWidth: 1,
+                                        callbacks: {
+                                            label: function(context) {
+                                                return '₱' + context.parsed.x.toFixed(2);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }).catch(function() {});
+
+                // Revenue by Year (Line Chart)
+                fetch('/api/charts/revenue-by-year?years=5', { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!data.length) data = [{ year: 'No data', revenue: 0 }];
+                        new Chart(document.getElementById('reportChartRevenueYear'), {
+                            type: 'line',
+                            data: { 
+                                labels: data.map(function(x) { return x.year; }), 
+                                datasets: [{ 
+                                    label: 'Annual Revenue (₱)', 
+                                    data: data.map(function(x) { return x.revenue; }), 
+                                    borderColor: accentColor,
+                                    backgroundColor: 'rgba(184, 146, 106, 0.1)',
+                                    borderWidth: 3,
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 5,
+                                    pointBackgroundColor: '#9B7355',
+                                    pointBorderColor: '#fff',
+                                    pointBorderWidth: 2,
+                                    pointHoverRadius: 7
+                                }] 
+                            },
+                            options: { 
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                scales: {
+                                    y: { 
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                        ticks: { font: { size: 10 }, callback: function(v) { return '₱' + (v/1000).toFixed(0) + 'K'; } }
+                                    },
+                                    x: { 
+                                        grid: { display: false },
+                                        ticks: { font: { size: 10 } }
+                                    }
+                                },
+                                plugins: {
+                                    legend: { display: true, labels: { font: { size: 11 }, usePointStyle: true } },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                        titleFont: { size: 12 },
+                                        bodyFont: { size: 11 },
+                                        padding: 8,
+                                        borderColor: accentColor,
+                                        borderWidth: 1,
+                                        callbacks: {
+                                            label: function(context) {
+                                                return 'Revenue: ₱' + context.parsed.y.toFixed(2);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }).catch(function() {});
+
+                // Actual vs projected budget (Grouped Bar Chart)
+                fetch('/api/charts/budget-vs-actual?limit=12', { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        var el = document.getElementById('reportChartBudgetVsActual');
+                        if (!el) return;
+                        if (!data || !data.length) {
+                            el.parentElement.innerHTML = '<p class="text-muted mb-0 p-3">No budget periods to compare. <a href="/Budgets">Create a budget</a> to see actual vs projected.</p>';
+                            return;
+                        }
+                        new Chart(el, {
+                            type: 'bar',
+                            data: {
+                                labels: data.map(function(x) { return x.periodLabel; }),
+                                datasets: [
+                                    { 
+                                        label: 'Projected (₱)', 
+                                        data: data.map(function(x) { return x.projectedSales; }), 
+                                        backgroundColor: '#D9CFC7',
+                                        borderColor: '#c0b5a0',
+                                        borderWidth: 1,
+                                        borderRadius: 4
+                                    },
+                                    { 
+                                        label: 'Actual (₱)', 
+                                        data: data.map(function(x) { return x.actualSales; }), 
+                                        backgroundColor: accentColor,
+                                        borderColor: '#9B7355',
+                                        borderWidth: 1,
+                                        borderRadius: 4
+                                    }
+                                ]
+                            },
+                            options: { 
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                scales: { 
+                                    y: { 
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                        ticks: { font: { size: 10 }, callback: function(v) { return '₱' + v.toFixed(0); } }
+                                    },
+                                    x: { 
+                                        grid: { display: false },
+                                        ticks: { font: { size: 9 }, maxRotation: 45, minRotation: 0 }
+                                    }
+                                },
+                                plugins: { 
+                                    legend: { 
+                                        position: 'top',
+                                        labels: { font: { size: 11 }, usePointStyle: true, padding: 12 }
+                                    },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                        titleFont: { size: 12 },
+                                        bodyFont: { size: 11 },
+                                        padding: 8,
+                                        borderColor: accentColor,
+                                        borderWidth: 1,
+                                        callbacks: {
+                                            label: function(context) {
+                                                return context.dataset.label + ': ₱' + context.parsed.y.toFixed(2);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    }).catch(function() {});
+            }
+
+            if (typeof $ !== 'undefined' && $.fn.DataTable && document.getElementById('salesTable')) {
+                $('#salesTable').DataTable({
+                    order: [[0, 'desc']],
+                    pageLength: 10,
+                    lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+                    language: { search: 'Filter:', lengthMenu: 'Show _MENU_ entries' }
+                });
+            }
+        })();
+    </script>
+}

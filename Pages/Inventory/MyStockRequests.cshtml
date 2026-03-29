@@ -1,0 +1,80 @@
+@page
+@model CoffeeXP_MIS.Pages.Inventory.MyStockRequestsModel
+@{
+    ViewData["Title"] = "My stock requests";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-list-ul"></i> My stock requests</h1>
+        <p>Requests you submitted for restock. Pending requests await manager approval.</p>
+    </div>
+
+    <div class="mb-4">
+        <a asp-page="RequestStock" class="btn btn-primary"><i class="bi bi-plus-circle-dotted"></i> New request</a>
+        <a asp-page="Index" class="btn btn-outline-secondary ms-2">Inventory</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-list-ul"></i> Requests</h5></div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Quantity</th>
+                        <th>Requested</th>
+                        <th>Status</th>
+                        <th>Reviewed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.StockRequests)
+                    {
+                        <tr>
+                            <td><strong>@(r.InventoryItem?.ItemName ?? "—")</strong> <span class="text-muted">@(r.InventoryItem?.Unit)</span></td>
+                            <td>@r.QuantityRequested</td>
+                            <td>@r.RequestedAt.ToString("g")</td>
+                            <td>
+                                @switch (r.Status)
+                                {
+                                    case "Approved":
+                                        <span class="inv-status inv-status-ok">Approved</span>
+                                        break;
+                                    case "Rejected":
+                                        <span class="inv-status inv-status-low">Rejected</span>
+                                        break;
+                                    default:
+                                        <span class="inv-status inv-status-pending">Pending</span>
+                                        break;
+                                }
+                            </td>
+                            <td>
+                                @if (r.ReviewedAt.HasValue)
+                                {
+                                    <span>@r.ReviewedAt.Value.ToString("g")</span>
+                                    @if (!string.IsNullOrEmpty(r.ReviewNotes))
+                                    {
+                                        <br /><span class="text-muted small">@r.ReviewNotes</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.StockRequests.Any())
+        {
+            <div class="card-body text-center text-muted py-4">
+                <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                <p class="mb-0 mt-2">No requests yet. <a asp-page="RequestStock">Submit a request</a> when inventory is low.</p>
+            </div>
+        }
+    </div>
+</div>

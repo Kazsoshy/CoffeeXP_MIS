@@ -1,0 +1,81 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Payments.IndexModel
+@{
+    ViewData["Title"] = "Payment History";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div>
+            <h1 class="mb-1"><i class="bi bi-credit-card"></i> Payment History</h1>
+            <p class="text-white mb-0 small">All subscription payments across companies.</p>
+        </div>
+        <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label small mb-0 text-white">Date from</label>
+                <input type="date" name="DateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width: 140px;" />
+            </div>
+            <div>
+                <label class="form-label small mb-0 text-white">Date to</label>
+                <input type="date" name="DateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd"))" class="form-control form-control-sm" style="width: 140px;" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Company</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Reference</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Payments)
+                    {
+                        <tr>
+                            <td>@(p.PaidAt?.ToString("MMM d, yyyy HH:mm") ?? p.CreatedAt.ToString("MMM d, yyyy HH:mm"))</td>
+                            <td>@p.CompanyName</td>
+                            <td>₱@p.Amount.ToString("N2")</td>
+                            <td><span class="badge bg-@(p.Status == "completed" ? "success" : p.Status == "failed" ? "danger" : "secondary")">@p.Status</span></td>
+                            <td>@(p.Reference ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Payments.Any())
+        {
+            <div class="card-body text-muted text-center py-4">No payments in the selected date range.</div>
+        }
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer table-pagination-footer">
+                <small class="text-muted">Showing @((Model.PageNumber - 1) * 20 + 1)–@(Math.Min(Model.PageNumber * 20, Model.TotalCount)) of @Model.TotalCount</small>
+                <nav>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.PageNumber - 1)" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">Previous</a>
+                        </li>
+                        @for (var i = 1; i <= Math.Min(Model.TotalPages, 5); i++)
+                        {
+                            var p = i;
+                            <li class="page-item @(p == Model.PageNumber ? "active" : "")">
+                                <a class="page-link" asp-route-page="@p" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">@p</a>
+                            </li>
+                        }
+                        <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-route-page="@(Model.PageNumber + 1)" asp-route-DateFrom="@(Model.DateFrom?.ToString("yyyy-MM-dd"))" asp-route-DateTo="@(Model.DateTo?.ToString("yyyy-MM-dd"))">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>

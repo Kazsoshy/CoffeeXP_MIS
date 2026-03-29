@@ -1,0 +1,34 @@
+@page
+@model CoffeeXP_MIS.Pages.Products.DetailsModel
+
+@{
+    ViewData["Title"] = "Product details";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-box"></i> Product details</h1>
+        <p>@Model.Product?.ProductName</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-info-circle"></i> Details</h5></div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3 col-md-2 text-muted">@Html.DisplayNameFor(model => model.Product!.ProductName)</dt>
+                <dd class="col-sm-9 col-md-10"><strong>@Html.DisplayFor(model => model.Product!.ProductName)</strong></dd>
+
+                <dt class="col-sm-3 col-md-2 text-muted">@Html.DisplayNameFor(model => model.Product!.Price)</dt>
+                <dd class="col-sm-9 col-md-10">₱@Html.DisplayFor(model => model.Product!.Price)</dd>
+
+                <dt class="col-sm-3 col-md-2 text-muted">@Html.DisplayNameFor(model => model.Product!.Category)</dt>
+                <dd class="col-sm-9 col-md-10">@(Model.Product?.Category?.CategoryName ?? "—")</dd>
+            </dl>
+            <div class="d-flex flex-wrap gap-2 mt-4 pt-3 border-top">
+                <a asp-page="./Edit" asp-route-id="@Model.Product!.ProductId" class="btn btn-primary"><i class="bi bi-pencil"></i> Edit</a>
+                <a asp-page="./Index" class="btn btn-outline-secondary">Back to list</a>
+            </div>
+        </div>
+    </div>
+</div>

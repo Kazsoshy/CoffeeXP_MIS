@@ -1,0 +1,20 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="card border-danger">
+        <div class="card-body">
+            <h1 class="text-danger"><i class="bi bi-exclamation-triangle"></i> Error</h1>
+            <p class="lead">Something went wrong while processing your request.</p>
+            @if (Model.ShowRequestId)
+            {
+                <p class="text-muted small">Request ID: <code>@Model.RequestId</code></p>
+            }
+            <a asp-page="/Index" class="btn btn-primary mt-3">Return to home</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,581 @@
+@page
+@model CoffeeXP_MIS.Pages.Manager.DashboardModel
+@{
+    ViewData["Title"] = "Manager Dashboard";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-graph-up-arrow"></i> Manager Dashboard
+        </h1>
+        <p>Operations dashboard — performance monitoring and decision-making</p>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-day"></i></div>
+                <div class="stat-label">Today's Sales</div>
+                <div class="stat-value">₱@Model.TodaySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-week"></i></div>
+                <div class="stat-label">Weekly Sales</div>
+                <div class="stat-value">₱@Model.WeeklySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-month"></i></div>
+                <div class="stat-label">Monthly Sales</div>
+                <div class="stat-value">₱@Model.MonthlySales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card @(Model.LowStockCount > 0 ? "stat-card-warning" : "")">
+                <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                <div class="stat-label">Low Stock Items</div>
+                <div class="stat-value">@Model.LowStockCount</div>
+                @if (Model.LowStockCount > 0)
+                {
+                    <a asp-page="/Inventory/Index" class="small">View inventory</a>
+                }
+            </div>
+        </div>
+    </div>
+
+    @if (Model.LowStockCount > 0)
+    {
+        <div class="alert alert-warning mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i> <strong>@Model.LowStockCount</strong> product(s) low on stock
+            <a asp-page="/Inventory/Index" class="alert-link ms-2">View inventory →</a>
+        </div>
+    }
+
+    <!-- Sales Trend by Year (Full Width with Metrics) -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                <div>
+                    <h5 class="mb-2"><i class="bi bi-graph-up"></i> Sales trend by year</h5>
+                    <div class="d-flex align-items-center flex-wrap gap-3">
+                        <div class="filter-group">
+                            <label for="managerYearFilter" class="form-label">Year:</label>
+                            <select id="managerYearFilter" class="form-select form-select-sm" style="width: 130px;">
+                                <option value="@DateTime.UtcNow.Year">@DateTime.UtcNow.Year</option>
+                                <option value="@(DateTime.UtcNow.Year - 1)">@(DateTime.UtcNow.Year - 1)</option>
+                                <option value="@(DateTime.UtcNow.Year - 2)">@(DateTime.UtcNow.Year - 2)</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="managerMonthFilter" class="form-label">Month:</label>
+                            <select id="managerMonthFilter" class="form-select form-select-sm" style="width: 160px;">
+                                <option value="0">All Months</option>
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-muted small d-flex align-items-center gap-1">
+                    <i class="bi bi-info-circle"></i> Filter by year and month
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <!-- Summary metrics -->
+            <div class="trend-metrics mb-4">
+                <div class="metric-item">
+                    <div class="metric-label">Total Sales</div>
+                    <div class="metric-value" id="trendTotalSales">₱0.00</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">Average Daily</div>
+                    <div class="metric-value" id="trendAvgDaily">₱0.00</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">Peak Day</div>
+                    <div class="metric-value" id="trendPeakDay">₱0.00</div>
+                </div>
+                <div class="metric-item">
+                    <div class="metric-label">Days Tracked</div>
+                    <div class="metric-value" id="trendDaysCount">0</div>
+                </div>
+            </div>
+            <!-- Chart -->
+            <div class="chart-container-large">
+                <canvas id="managerChartSalesTrend"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Grid (2 columns) -->
+    <div class="row mb-4">
+        <!-- Top Selling Products -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-trophy"></i> Top 10 selling products</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="managerChartTopProducts"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales by Category -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Sales by category</h5>
+                </div>
+                <div class="card-body chart-container">
+                    <canvas id="managerChartByCategory"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Performance (Full Width) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bank"></i> Sales vs target (budget periods)</h5>
+                </div>
+                <div class="card-body chart-container-large">
+                    <canvas id="managerChartBudgetVsActual"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="row">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-graph-up"></i> Reports</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Reports/Index" class="btn btn-primary btn-sm w-100">View Reports</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-boxes"></i> Inventory</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Inventory/Index" class="btn btn-primary btn-sm w-100">Stock Levels</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-wallet2"></i> Budgets</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Budgets/Index" class="btn btn-primary btn-sm w-100">Budget Overview</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-check2-square"></i> Stock Requests</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Manager/ApproveStockRequests" class="btn btn-outline-primary btn-sm w-100">Approve Requests</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .chart-container {
+        position: relative;
+        height: 260px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .chart-container-large {
+        position: relative;
+        height: 350px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .filter-group .form-label {
+        margin-bottom: 0;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .filter-group .form-select {
+        border-color: #B8926A;
+        background-color: #fff;
+        transition: all 0.2s ease;
+        font-size: 0.9rem;
+    }
+
+    .filter-group .form-select:focus {
+        border-color: #9B7355;
+        box-shadow: 0 0 0 0.2rem rgba(185, 145, 90, 0.25);
+        background-color: #fff;
+    }
+
+    .filter-group .form-select:hover {
+        border-color: #9B7355;
+    }
+
+    /* Trend Metrics Styling */
+    .trend-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 16px;
+        padding: 16px;
+        background: linear-gradient(135deg, #FAF7F2 0%, #F5F0E8 100%);
+        border-radius: 12px;
+        border: 1px solid rgba(184, 146, 106, 0.15);
+    }
+
+    .metric-item {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px;
+        background: white;
+        border-radius: 8px;
+        border-left: 3px solid #B8926A;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+        transition: all 0.2s ease;
+    }
+
+    .metric-item:hover {
+        box-shadow: 0 4px 8px rgba(184, 146, 106, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .metric-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #5A5A5A;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+    }
+
+    .metric-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2C2C2C;
+        background: linear-gradient(135deg, #B8926A 0%, #9B7355 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (function() {
+            var accentColor = '#B8926A';
+            var colors = ['#B8926A', '#D9C9B5', '#9B7355', '#8B6914', '#6B5344', '#F2EBE3', '#9c7d5c', '#7d6b5a'];
+            if (typeof Chart === 'undefined') return;
+
+            // Sales trend by year and month
+            function loadManagerLineChart(year, month) {
+                var url = '/api/charts/sales-scatter-by-year?year=' + year;
+                if (month > 0) {
+                    url += '&month=' + month;
+                }
+                
+                fetch(url, { credentials: 'same-origin' })
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        if (!data || !data.length) {
+                            document.getElementById('trendTotalSales').textContent = '₱0.00';
+                            document.getElementById('trendAvgDaily').textContent = '₱0.00';
+                            document.getElementById('trendPeakDay').textContent = '₱0.00';
+                            document.getElementById('trendDaysCount').textContent = '0';
+                            return;
+                        }
+
+                        var totalSales = 0;
+                        var peakAmount = 0;
+                        var lineData = [];
+                        
+                        for (var i = 0; i < data.length; i++) {
+                            totalSales += data[i].y;
+                            if (data[i].y > peakAmount) peakAmount = data[i].y;
+                            lineData.push({ x: data[i].x, y: data[i].y });
+                        }
+                        
+                        var avgDaily = data.length > 0 ? totalSales / data.length : 0;
+                        var isMonthView = month > 0;
+                        
+                        document.getElementById('trendTotalSales').textContent = '₱' + totalSales.toFixed(2);
+                        document.getElementById('trendAvgDaily').textContent = '₱' + avgDaily.toFixed(2);
+                        document.getElementById('trendPeakDay').textContent = '₱' + peakAmount.toFixed(2);
+                        document.getElementById('trendDaysCount').textContent = data.length;
+
+                        var existingChart = Chart.getChart('managerChartSalesTrend');
+                        if (existingChart) existingChart.destroy();
+
+                        new Chart(document.getElementById('managerChartSalesTrend'), {
+                            type: 'bar',
+                            data: {
+                                datasets: [
+                                    {
+                                        label: 'Daily Sales (₱)',
+                                        data: lineData,
+                                        type: 'line',
+                                        borderColor: accentColor,
+                                        backgroundColor: accentColor + '20',
+                                        borderWidth: 3,
+                                        pointRadius: 5,
+                                        pointHoverRadius: 7,
+                                        pointBackgroundColor: accentColor,
+                                        pointBorderColor: '#fff',
+                                        pointBorderWidth: 2,
+                                        tension: 0.4,
+                                        fill: true,
+                                        order: 2
+                                    },
+                                    {
+                                        label: 'Sales Volume',
+                                        data: lineData,
+                                        backgroundColor: '#D9CFC7',
+                                        borderColor: 'rgba(217, 201, 183, 0.5)',
+                                        borderWidth: 0,
+                                        borderRadius: 3,
+                                        order: 1,
+                                        barThickness: 'flex',
+                                        maxBarThickness: 20
+                                    }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                interaction: { intersect: false, mode: 'index' },
+                                plugins: {
+                                    legend: { display: true, position: 'top', labels: { font: { size: 12, weight: '600' }, usePointStyle: true, padding: 15, color: '#2C2C2C' } },
+                                    tooltip: {
+                                        backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                        titleFont: { size: 13, weight: '600' },
+                                        bodyFont: { size: 12 },
+                                        padding: 12,
+                                        borderColor: accentColor,
+                                        borderWidth: 2,
+                                        cornerRadius: 8,
+                                        displayColors: true,
+                                        callbacks: {
+                                            title: function(context) {
+                                                return 'Day ' + context[0].parsed.x + (isMonthView ? ' of Month' : ' of Year');
+                                            },
+                                            label: function(context) {
+                                                if (context.dataset.label === 'Daily Sales (₱)') {
+                                                    return context.dataset.label + ': ₱' + context.parsed.y.toFixed(2);
+                                                }
+                                                return null;
+                                            },
+                                            afterLabel: function(context) {
+                                                if (context.dataIndex < data.length) {
+                                                    return 'Date: ' + data[context.dataIndex].date;
+                                                }
+                                                return null;
+                                            },
+                                            filter: function(item) {
+                                                return item.dataset.label === 'Daily Sales (₱)';
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        type: 'linear',
+                                        position: 'bottom',
+                                        title: { display: true, text: isMonthView ? 'Day of Month' : 'Day of Year', font: { size: 12, weight: '600' }, color: '#2C2C2C' },
+                                        grid: { color: 'rgba(184, 146, 106, 0.08)', drawBorder: false },
+                                        ticks: { font: { size: 11 }, color: '#5A5A5A' },
+                                        min: isMonthView ? 1 : 1,
+                                        max: isMonthView ? 31 : 366
+                                    },
+                                    y: {
+                                        title: { display: true, text: 'Sale Amount (₱)', font: { size: 12, weight: '600' }, color: '#2C2C2C' },
+                                        beginAtZero: true,
+                                        grid: { color: 'rgba(184, 146, 106, 0.1)', drawBorder: false },
+                                        ticks: { font: { size: 11 }, color: '#5A5A5A', callback: function(v) { if (v >= 1000000) return '₱' + (v / 1000000).toFixed(0) + 'M'; if (v >= 1000) return '₱' + (v / 1000).toFixed(0) + 'K'; return '₱' + v.toFixed(0); } }
+                                    }
+                                }
+                            }
+                        });
+                    }).catch(function() {});
+            }
+
+            loadManagerLineChart(new Date().getFullYear(), 0);
+
+            document.getElementById('managerYearFilter').addEventListener('change', function() {
+                var month = parseInt(document.getElementById('managerMonthFilter').value);
+                loadManagerLineChart(parseInt(this.value), month);
+            });
+
+            document.getElementById('managerMonthFilter').addEventListener('change', function() {
+                var year = parseInt(document.getElementById('managerYearFilter').value);
+                loadManagerLineChart(year, parseInt(this.value));
+            });
+
+            // Top products
+            fetch('/api/charts/top-products?limit=10', { credentials: 'same-origin' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!data || !data.length) data = [{ productName: 'No data', revenue: 0 }];
+                    new Chart(document.getElementById('managerChartTopProducts'), {
+                        type: 'bar',
+                        data: {
+                            labels: data.map(function(x) { return x.productName; }),
+                            datasets: [{ 
+                                label: 'Revenue (₱)', 
+                                data: data.map(function(x) { return x.revenue; }), 
+                                backgroundColor: accentColor,
+                                borderColor: '#9B7355',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            }]
+                        },
+                        options: { 
+                            responsive: true,
+                            indexAxis: 'y',
+                            maintainAspectRatio: true,
+                            scales: { 
+                                x: { beginAtZero: true, grid: { color: 'rgba(184, 146, 106, 0.1)' }, ticks: { callback: function(v) { return '₱' + v.toFixed(0); } } },
+                                y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                    titleFont: { size: 12 },
+                                    bodyFont: { size: 11 },
+                                    padding: 8,
+                                    borderColor: accentColor,
+                                    borderWidth: 1,
+                                    callbacks: { label: function(context) { return '₱' + context.parsed.x.toFixed(2); } }
+                                }
+                            }
+                        }
+                    });
+                }).catch(function() {});
+
+            // Sales by category
+            fetch('/api/charts/sales-by-category', { credentials: 'same-origin' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!data || !data.length) data = [{ label: 'No data', value: 1 }];
+                    new Chart(document.getElementById('managerChartByCategory'), {
+                        type: 'doughnut',
+                        data: {
+                            labels: data.map(function(x) { return x.label; }),
+                            datasets: [{
+                                data: data.map(function(x) { return x.value; }),
+                                backgroundColor: colors,
+                                borderColor: '#fff',
+                                borderWidth: 2
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { font: { size: 11 }, padding: 12, usePointStyle: true } },
+                                tooltip: {
+                                    backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                    titleFont: { size: 12 },
+                                    bodyFont: { size: 11 },
+                                    padding: 8,
+                                    borderColor: accentColor,
+                                    borderWidth: 1,
+                                    callbacks: { label: function(context) { return '₱' + context.parsed.toFixed(2); } }
+                                }
+                            }
+                        }
+                    });
+                }).catch(function() {});
+
+            // Budget vs actual
+            fetch('/api/charts/budget-vs-actual?limit=12', { credentials: 'same-origin' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var el = document.getElementById('managerChartBudgetVsActual');
+                    if (!data || !data.length) {
+                        el.parentElement.innerHTML = '<div class="text-center text-muted py-4"><i class="bi bi-inbox"></i> No budget periods to compare. <a href="/Budgets">Create a budget</a> to see actual vs projected.</div>';
+                        return;
+                    }
+                    new Chart(el, {
+                        type: 'bar',
+                        data: {
+                            labels: data.map(function(x) { return x.periodLabel; }),
+                            datasets: [
+                                {
+                                    label: 'Target (₱)',
+                                    data: data.map(function(x) { return x.projectedSales; }),
+                                    backgroundColor: '#D9CFC7',
+                                    borderColor: '#c0b5a0',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                },
+                                {
+                                    label: 'Actual (₱)',
+                                    data: data.map(function(x) { return x.actualSales; }),
+                                    backgroundColor: accentColor,
+                                    borderColor: '#9B7355',
+                                    borderWidth: 1,
+                                    borderRadius: 4
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            scales: {
+                                y: { beginAtZero: true, grid: { color: 'rgba(184, 146, 106, 0.1)' }, ticks: { callback: function(v) { return '₱' + v.toFixed(0); } } },
+                                x: { grid: { display: false }, ticks: { maxRotation: 45, minRotation: 0, font: { size: 9 } } }
+                            },
+                            plugins: {
+                                legend: { position: 'top', labels: { font: { size: 11 }, usePointStyle: true, padding: 12 } },
+                                tooltip: {
+                                    backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                    titleFont: { size: 12 },
+                                    bodyFont: { size: 11 },
+                                    padding: 8,
+                                    borderColor: accentColor,
+                                    borderWidth: 1,
+                                    callbacks: { label: function(context) { return context.dataset.label + ': ₱' + context.parsed.y.toFixed(2); } }
+                                }
+                            }
+                        }
+                    });
+                }).catch(function() {});
+        })();
+    </script>
+}

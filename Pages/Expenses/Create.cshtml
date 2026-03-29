@@ -1,0 +1,63 @@
+@page
+@model CoffeeXP_MIS.Pages.Expenses.CreateModel
+@{
+    ViewData["Title"] = "Record expense";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-cash-stack"></i> Record expense</h1>
+        <p>Log operating costs (rent, supplies, utilities, etc.)</p>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-plus-circle"></i> New expense</h5></div>
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data">
+                <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                <div class="mb-3">
+                    <label asp-for="Expense.ExpenseName" class="form-label"></label>
+                    <input asp-for="Expense.ExpenseName" class="form-control" placeholder="e.g. March rent, Coffee beans batch" />
+                    <span asp-validation-for="Expense.ExpenseName" class="text-danger"></span>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Expense.Amount" class="form-label"></label>
+                        <input asp-for="Expense.Amount" class="form-control" type="number" step="0.01" min="0" placeholder="0.00" />
+                        <span asp-validation-for="Expense.Amount" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="Expense.ExpenseDate" class="form-label"></label>
+                        <input asp-for="Expense.ExpenseDate" class="form-control" type="date" />
+                        <span asp-validation-for="Expense.ExpenseDate" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Category</label>
+                        <select asp-for="Expense.ExpenseCategoryId" class="form-select" asp-items="Model.CategorySelectList">
+                            <option value="">Uncategorized</option>
+                        </select>
+                        <div class="form-text">Manage categories in <a asp-page="/ExpenseCategories/Index">Expense categories</a>.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Expense.Notes" class="form-label"></label>
+                    <textarea asp-for="Expense.Notes" class="form-control" rows="2" placeholder="Optional details"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Receipt (optional)</label>
+                    <input asp-for="ReceiptFile" class="form-control" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf" />
+                    <div class="form-text">Accepted: PNG, JPG, WEBP, PDF.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Save</button>
+                    <a asp-page="./Index" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

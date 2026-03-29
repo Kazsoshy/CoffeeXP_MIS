@@ -1,0 +1,29 @@
+@page
+@model CoffeeXP_MIS.Pages.InventoryItems.DeleteModel
+@{
+    ViewData["Title"] = "Delete inventory item";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>Delete inventory item</h1>
+    </div>
+
+    <div class="alert alert-warning">
+        Are you sure you want to delete <strong>@Model.InventoryItem.ItemName</strong>? This cannot be undone.
+    </div>
+
+    <dl class="row">
+        <dt class="col-sm-3">Unit</dt>
+        <dd class="col-sm-9">@Model.InventoryItem.Unit</dd>
+        <dt class="col-sm-3">Current stock</dt>
+        <dd class="col-sm-9">@Model.InventoryItem.CurrentStock</dd>
+    </dl>
+
+    <form method="post">
+        <input type="hidden" asp-for="InventoryItem.InventoryItemId" />
+        <button type="submit" class="btn btn-danger">Delete</button>
+        <a asp-page="./Index" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>

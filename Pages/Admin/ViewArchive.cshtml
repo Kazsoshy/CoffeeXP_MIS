@@ -1,0 +1,98 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.ViewArchiveModel
+@{
+    ViewData["Title"] = "View archive";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-archive"></i> View archive</h1>
+        <p>Read-only view of archived Sales and Inventory Logs (records copied by the archive job).</p>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Sales archive</h5>
+            <span class="badge bg-secondary">@Model.SalesArchiveCount total</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Sale ID</th>
+                        <th>Date</th>
+                        <th>Total</th>
+                        <th>Archived at</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.SalesArchive)
+                    {
+                        <tr>
+                            <td>@s.SaleId</td>
+                            <td>@s.SaleDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>₱@s.TotalAmount.ToString("N2")</td>
+                            <td class="text-muted">@s.ArchivedAt.ToString("g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.SalesArchive.Any())
+        {
+            <div class="card-body text-muted text-center py-4">No archived sales yet. Run the archive job to copy old records.</div>
+        }
+        else
+        {
+            <div class="card-footer text-muted small">Showing latest @Model.SalesArchive.Count of @Model.SalesArchiveCount. Run archive job from <a asp-page="/Admin/ArchiveJob">Archive job</a>.</div>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">Inventory logs archive</h5>
+            <span class="badge bg-secondary">@Model.InventoryLogsArchiveCount total</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Log ID</th>
+                        <th>Item ID</th>
+                        <th>Type</th>
+                        <th>Qty</th>
+                        <th>Log date</th>
+                        <th>Archived at</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.InventoryLogsArchive)
+                    {
+                        <tr>
+                            <td>@l.InventoryLogId</td>
+                            <td>@l.InventoryItemId</td>
+                            <td>@l.ChangeType</td>
+                            <td>@l.Quantity</td>
+                            <td>@l.LogDate.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td class="text-muted">@l.ArchivedAt.ToString("g")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.InventoryLogsArchive.Any())
+        {
+            <div class="card-body text-muted text-center py-4">No archived inventory logs yet. Run the archive job to copy old records.</div>
+        }
+        else
+        {
+            <div class="card-footer text-muted small">Showing latest @Model.InventoryLogsArchive.Count of @Model.InventoryLogsArchiveCount.</div>
+        }
+    </div>
+
+    <div class="mt-4">
+        <a asp-page="/Admin/ArchiveJob" class="btn btn-outline-primary">Archive job</a>
+        <a asp-page="/Admin/Dashboard" class="btn btn-outline-secondary">Dashboard</a>
+    </div>
+</div>

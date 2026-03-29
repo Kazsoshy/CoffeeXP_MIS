@@ -1,0 +1,26 @@
+@* Reusable confirmation modal — single instance in layout. Trigger via data-confirm-* on buttons. *@
+<div id="appConfirmModal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="appConfirmModalTitle" aria-describedby="appConfirmModalDescription" aria-hidden="true">
+    <div class="confirm-modal-backdrop" id="appConfirmModalBackdrop"></div>
+    <div class="confirm-modal-dialog" id="appConfirmModalDialog">
+        <div class="confirm-modal-content">
+            <div class="confirm-modal-header">
+                <h2 id="appConfirmModalTitle" class="confirm-modal-title"></h2>
+                <button type="button" class="confirm-modal-close" id="appConfirmModalClose" aria-label="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <p id="appConfirmModalDescription" class="confirm-modal-description"></p>
+            <div class="confirm-modal-footer">
+                <button type="button" class="confirm-modal-btn confirm-modal-btn-cancel" id="appConfirmModalCancel">
+                    Cancel
+                </button>
+                <button type="button" class="confirm-modal-btn confirm-modal-btn-confirm" id="appConfirmModalConfirm">
+                    <span class="confirm-modal-btn-text"></span>
+                    <span class="confirm-modal-spinner" aria-hidden="true">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

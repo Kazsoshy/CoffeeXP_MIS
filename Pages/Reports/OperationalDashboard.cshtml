@@ -1,0 +1,376 @@
+@page
+@model CoffeeXP_MIS.Pages.Reports.OperationalDashboardModel
+@{
+    ViewData["Title"] = "Operational Dashboard";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-speedometer2"></i> Operational Dashboard
+        </h1>
+        <p>Real-time operational metrics and key performance indicators</p>
+    </div>
+
+    <!-- Operational KPI Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+                <div class="stat-label">Today's Transactions</div>
+                <div class="stat-value">@Model.TodaysTransactionCount</div>
+                <small class="text-muted">Total sales</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-graph-up"></i></div>
+                <div class="stat-label">Average Order Value</div>
+                <div class="stat-value">&#8369;@Model.AverageOrderValue.ToString("N2")</div>
+                <small class="text-muted">AOV</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-clock-history"></i></div>
+                <div class="stat-label">Peak Hour</div>
+                <div class="stat-value">@Model.PeakHour:00</div>
+                <small class="text-muted">Most sales</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                <div class="stat-label">Low Stock Items</div>
+                <div class="stat-value">@Model.LowStockItemCount</div>
+                <small class="text-muted">Items</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hourly Sales Distribution -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Hourly sales distribution (today)</h5>
+                </div>
+                <div class="card-body" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                    <canvas id="chartHourlySales"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sales Performance & Metrics -->
+    <div class="row mb-4">
+        <!-- Items Per Transaction -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-box"></i> Items per transaction</h5>
+                </div>
+                <div class="card-body">
+                    <div class="metric-display">
+                        <div class="metric-large">@Model.AverageItemsPerTransaction.ToString("F1")</div>
+                        <div class="metric-small">average items</div>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        <i class="bi bi-info-circle"></i>
+                        Higher items per transaction indicates better upselling
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Staff Productivity -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> Barista activity (today)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="barista-list">
+                        @if (Model.BaristaActivityToday.Any())
+                        {
+                            @foreach (var barista in Model.BaristaActivityToday.OrderByDescending(x => x.TransactionCount))
+                            {
+                                <div class="barista-item">
+                                    <div class="barista-info">
+                                        <strong>@barista.Name</strong>
+                                        <span class="text-muted small">@barista.TransactionCount transactions</span>
+                                    </div>
+                                    <div class="barista-metrics">
+                                        <span class="badge bg-primary">&#8369;@barista.TotalSales.ToString("N0")</span>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">No sales activity today</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Products & Category Performance -->
+    <div class="row mb-4">
+        <!-- Top 5 Products Today -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-trophy"></i> Top 5 products (today)</h5>
+                </div>
+                <div class="card-body chart-container" style="height: 260px;">
+                    <canvas id="chartTopProducts"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales by Category Today -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Sales by category (today)</h5>
+                </div>
+                <div class="card-body chart-container" style="height: 260px;">
+                    <canvas id="chartSalesByCategory"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Inventory Status Alert -->
+    @if (Model.LowStockItemCount > 0)
+    {
+        <div class="alert alert-warning mb-4">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <strong>@Model.LowStockItemCount</strong> items are low on stock and may need immediate restock
+            <a asp-page="/Inventory/Restock" class="alert-link ms-2">Restock now ?</a>
+        </div>
+    }
+
+    <!-- Quick Actions -->
+    <div class="row">
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> New Sale</h5>
+                </div>
+                <div class="card-body">
+                    <a asp-page="/Sales/Create" class="btn btn-primary btn-sm w-100">Create Sale</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-boxes"></i> Inventory</h5>
+                </div>
+                <div class="card-body">
+                    <a asp-page="/Inventory/Index" class="btn btn-primary btn-sm w-100">Stock Levels</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Reports</h5>
+                </div>
+                <div class="card-body">
+                    <a asp-page="/Reports/Index" class="btn btn-primary btn-sm w-100">Full Reports</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .chart-container {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .metric-display {
+        text-align: center;
+        padding: 20px;
+    }
+
+    .metric-large {
+        font-size: 2.5rem;
+        font-weight: 700;
+        color: #B8926A;
+        line-height: 1;
+    }
+
+    .metric-small {
+        font-size: 0.9rem;
+        color: #666;
+        margin-top: 8px;
+    }
+
+    .barista-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .barista-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px;
+        background: #fafafa;
+        border-radius: 8px;
+        border-left: 3px solid #B8926A;
+    }
+
+    .barista-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .barista-metrics {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (function() {
+            var accentColor = '#B8926A';
+            var colors = ['#B8926A', '#D9C9B5', '#9B7355', '#8B6914', '#6B5344', '#F2EBE3', '#9c7d5c', '#7d6b5a'];
+            var pesoSymbol = '\u20B1'; // Unicode peso sign
+            
+            if (typeof Chart === 'undefined') return;
+
+            // Hourly Sales Distribution
+            var hourlyData = @Html.Raw(Json.Serialize(Model.HourlySalesData));
+            if (hourlyData && hourlyData.length > 0) {
+                new Chart(document.getElementById('chartHourlySales'), {
+                    type: 'bar',
+                    data: {
+                        labels: hourlyData.map(function(x) { return x.hour + ':00'; }),
+                        datasets: [{
+                            label: 'Sales (' + pesoSymbol + ')',
+                            data: hourlyData.map(function(x) { return x.amount; }),
+                            backgroundColor: accentColor,
+                            borderColor: '#9B7355',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                ticks: { callback: function(v) { return pesoSymbol + (v / 1000).toFixed(0) + 'K'; } }
+                            },
+                            x: { grid: { display: false } }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                titleFont: { size: 12 },
+                                bodyFont: { size: 11 },
+                                padding: 8,
+                                borderColor: accentColor,
+                                borderWidth: 1,
+                                callbacks: { label: function(context) { return pesoSymbol + context.parsed.y.toFixed(2); } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Top Products
+            var topProductsData = @Html.Raw(Json.Serialize(Model.TopProductsToday));
+            if (topProductsData && topProductsData.length > 0) {
+                new Chart(document.getElementById('chartTopProducts'), {
+                    type: 'bar',
+                    data: {
+                        labels: topProductsData.map(function(x) { return x.productName; }),
+                        datasets: [{
+                            label: 'Sales (' + pesoSymbol + ')',
+                            data: topProductsData.map(function(x) { return x.revenue; }),
+                            backgroundColor: accentColor,
+                            borderColor: '#9B7355',
+                            borderWidth: 1,
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+                            x: { beginAtZero: true, grid: { color: 'rgba(184, 146, 106, 0.1)' }, ticks: { callback: function(v) { return pesoSymbol + v.toFixed(0); } } },
+                            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                titleFont: { size: 12 },
+                                bodyFont: { size: 11 },
+                                padding: 8,
+                                borderColor: accentColor,
+                                borderWidth: 1,
+                                callbacks: { label: function(context) { return pesoSymbol + context.parsed.x.toFixed(2); } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Sales by Category
+            var categoryData = @Html.Raw(Json.Serialize(Model.SalesByCategoryToday));
+            if (categoryData && categoryData.length > 0) {
+                new Chart(document.getElementById('chartSalesByCategory'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: categoryData.map(function(x) { return x.label; }),
+                        datasets: [{
+                            data: categoryData.map(function(x) { return x.value; }),
+                            backgroundColor: colors,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { font: { size: 11 }, padding: 12, usePointStyle: true }
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                titleFont: { size: 12 },
+                                bodyFont: { size: 11 },
+                                padding: 8,
+                                borderColor: accentColor,
+                                borderWidth: 1,
+                                callbacks: { label: function(context) { return pesoSymbol + context.parsed.toFixed(2); } }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

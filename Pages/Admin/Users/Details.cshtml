@@ -1,0 +1,64 @@
+@page "{id?}"
+@model CoffeeXP_MIS.Pages.Admin.Users.DetailsModel
+@{
+    ViewData["Title"] = "View Profile";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h1 class="mb-0"><i class="bi bi-person"></i> View Profile</h1>
+        <a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to list</a>
+    </div>
+
+    @if (Model.UserEntity != null)
+    {
+        <div class="card">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-3 text-muted">Name</dt>
+                    <dd class="col-sm-9">@(Model.UserEntity.DisplayName ?? "—")</dd>
+
+                    <dt class="col-sm-3 text-muted">Email</dt>
+                    <dd class="col-sm-9">@(Model.UserEntity.Email ?? "—")</dd>
+
+                    <dt class="col-sm-3 text-muted">Phone</dt>
+                    <dd class="col-sm-9">@(Model.UserEntity.PhoneNumber ?? "—")</dd>
+
+                    @if (Model.BusinessName != null)
+                    {
+                        <dt class="col-sm-3 text-muted">Business</dt>
+                        <dd class="col-sm-9">@Model.BusinessName</dd>
+                    }
+
+                    <dt class="col-sm-3 text-muted">Role(s)</dt>
+                    <dd class="col-sm-9">@(Model.Roles.Any() ? string.Join(", ", Model.Roles) : "—")</dd>
+
+                    <dt class="col-sm-3 text-muted">Status</dt>
+                    <dd class="col-sm-9">
+                        @if (Model.UserEntity.IsActive)
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Deactivated</span>
+                            if (Model.UserEntity.DeletedAt.HasValue)
+                            {
+                                <span class="text-muted small ms-1">since @Model.UserEntity.DeletedAt.Value.ToString("yyyy-MM-dd")</span>
+                            }
+                        }
+                    </dd>
+                </dl>
+                <div class="mt-3">
+                    @if (!Model.IsViewingSelf)
+                    {
+                        <a asp-page="Edit" asp-route-id="@Model.UserEntity.Id" class="btn btn-primary btn-sm"><i class="bi bi-pencil"></i> Edit profile</a>
+                    }
+                    <a asp-page="ResetPassword" asp-route-id="@Model.UserEntity.Id" class="btn btn-outline-primary btn-sm">Reset Password</a>
+                    <a asp-page="Index" class="btn btn-outline-secondary btn-sm">Back to list</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

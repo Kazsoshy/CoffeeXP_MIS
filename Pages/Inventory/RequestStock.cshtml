@@ -1,0 +1,82 @@
+@page
+@model CoffeeXP_MIS.Pages.Inventory.RequestStockModel
+@{
+    ViewData["Title"] = "Request stock";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-plus-circle-dotted"></i> Request stock</h1>
+        <p>Submit a restock request for low inventory. A manager will approve it before stock is added.</p>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-send"></i> New request</h5></div>
+                <div class="card-body">
+                    <form method="post">
+                        <div asp-validation-summary="All" class="text-danger"></div>
+                        <div class="mb-3">
+                            <label asp-for="Input.InventoryItemId" class="form-label"></label>
+                            <select asp-for="Input.InventoryItemId" class="form-select" asp-items="Model.InventoryItemSelectList">
+                                <option value="">-- Select item --</option>
+                            </select>
+                            <span asp-validation-for="Input.InventoryItemId" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.QuantityRequested" class="form-label"></label>
+                            <input asp-for="Input.QuantityRequested" class="form-control" type="number" min="1" />
+                            <span asp-validation-for="Input.QuantityRequested" class="text-danger"></span>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Input.Notes" class="form-label"></label>
+                            <input asp-for="Input.Notes" class="form-control" placeholder="e.g. Needed for weekend rush" />
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="bi bi-send"></i> Submit request</button>
+                        <a asp-page="Index" class="btn btn-outline-secondary ms-2">Back to inventory</a>
+                        <a asp-page="MyStockRequests" class="btn btn-outline-primary ms-2">My requests</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-box-seam"></i> Inventory items</h5></div>
+                <div class="card-body">
+                    <p class="text-muted small">Request restock for any item. Low-stock items are highlighted.</p>
+                    <ul class="list-group list-group-flush">
+                        @foreach (var item in Model.InventoryItems)
+                        {
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <span>@item.ItemName <span class="text-muted">(@item.Unit)</span></span>
+                                <span>
+                                    <span class="inv-cell inv-stock @(item.CurrentStock < 10 ? "inv-stock-low" : "")">@item.CurrentStock</span>
+                                    <span class="text-muted">/ reorder</span>
+                                    <span class="inv-cell inv-reorder">@item.ReorderLevel</span>
+                                    @if (item.CurrentStock < 10)
+                                    {
+                                        <span class="inv-status inv-status-low ms-1">Low stock</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="inv-status inv-status-ok ms-1">OK</span>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                    @if (!Model.InventoryItems.Any())
+                    {
+                        <p class="text-muted mb-0">No inventory items yet.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

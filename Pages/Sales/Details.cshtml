@@ -1,0 +1,132 @@
+@page
+@model CoffeeXP_MIS.Pages.Sales.DetailsModel
+@{
+    ViewData["Title"] = "Sale Details";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+    var isVoided = Model.Sale.Status == "Voided";
+}
+
+<div class="page-container">
+    <div class="page-header d-flex align-items-center">
+        <div>
+            <h1><i class="bi bi-cash-stack"></i> Sale #@Model.Sale.SaleId</h1>
+            <p class="mb-0">Transaction details</p>
+        </div>
+        @if (isVoided)
+        {
+            <span class="badge bg-danger fs-6 ms-3">🔴 VOIDED</span>
+        }
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <dl class="row">
+                <dt class="col-sm-3">Date</dt>
+                <dd class="col-sm-9">@Model.Sale.SaleDate.ToString("yyyy-MM-dd HH:mm")</dd>
+
+                <dt class="col-sm-3">Total amount</dt>
+                <dd class="col-sm-9">₱@Model.Sale.TotalAmount.ToString("N2")</dd>
+
+                <dt class="col-sm-3">Sold by</dt>
+                <dd class="col-sm-9">@Model.SoldByEmail</dd>
+
+                @if (isVoided)
+                {
+                    <dt class="col-sm-3">Void reason</dt>
+                    <dd class="col-sm-9">@Model.Sale.VoidReason</dd>
+                    <dt class="col-sm-3">Voided by</dt>
+                    <dd class="col-sm-9">@Model.VoidedByEmail</dd>
+                    <dt class="col-sm-3">Voided at</dt>
+                    <dd class="col-sm-9">@Model.Sale.VoidedAt?.ToString("yyyy-MM-dd HH:mm")</dd>
+                }
+            </dl>
+        </div>
+    </div>
+
+    @if (Model.Sale.SaleDetails?.Any() == true)
+    {
+        <div class="card mt-3">
+            <div class="card-header"><h5 class="mb-0">Line items</h5></div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Model.Sale.SaleDetails)
+                        {
+                            <tr>
+                                <td>@(line.Product?.ProductName ?? "-")</td>
+                                <td>@line.Quantity</td>
+                                <td>₱@line.Subtotal.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+
+    <div class="mt-3">
+            @if (!isVoided)
+            {
+            <a asp-page="./Index" class="btn btn-outline-secondary">Back to List</a>
+            <button type="button" class="btn btn-outline-primary ms-2" onclick="window.print()"><i class="bi bi-printer"></i> Print</button>
+                @if ((User.IsInRole("Admin") || User.IsInRole("Manager")) || (User.IsInRole("Barista") && (DateTime.UtcNow - Model.Sale.SaleDate).TotalMinutes <= 10))
+                {
+                <button type="button" class="btn btn-warning ms-2" data-bs-toggle="modal" data-bs-target="#voidModal"><i class="bi bi-x-circle"></i> Void sale</button>
+                <div class="modal fade" id="voidModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Void sale #@Model.Sale.SaleId</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <form class="js-void-form" method="post" asp-page-handler="Void" asp-route-id="@Model.Sale.SaleId">
+                                                                <div class="modal-body">
+                                    <p>This will mark the sale as voided and <strong>reverse inventory</strong> (add back ingredients).</p>
+                                    <div class="mb-3">
+                                        <label for="reason" class="form-label">Reason <span class="text-danger">*</span></label>
+                                        <input type="text" name="reason" id="reason" class="form-control" required maxlength="500" placeholder="e.g. Wrong order entered" />
+                                    </div>
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-warning">Void sale</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <a asp-page="./Index" class="btn btn-outline-secondary">Back to List</a>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('.js-void-form').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                var submitBtn = form.querySelector('button[type="submit"]');
+                if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Voiding…'; }
+                fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                }).then(function(r) { return r.json().then(function(data) { if (!r.ok) throw new Error(data.message || 'Void failed'); return data; }); })
+                .then(function(data) {
+                    if (data.success) {
+                        window.location.reload();
+                    }
+                }).catch(function(err) {
+                    alert(err.message || 'Failed to void sale.');
+                }).finally(function() {
+                    if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'Void sale'; }
+                });
+            });
+        });
+    </script>
+}

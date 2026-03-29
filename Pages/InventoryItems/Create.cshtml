@@ -1,0 +1,42 @@
+@page
+@model CoffeeXP_MIS.Pages.InventoryItems.CreateModel
+@{
+    ViewData["Title"] = "Add inventory item";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<div class="page-container">
+    <h1>Add inventory item</h1>
+    <div class="card mt-3">
+        <div class="card-body">
+            <form method="post">
+                <div asp-validation-summary="All" class="text-danger"></div>
+                <div class="mb-3">
+                    <label asp-for="InventoryItem.ItemName" class="form-label"></label>
+                    <input asp-for="InventoryItem.ItemName" class="form-control" />
+                    <span asp-validation-for="InventoryItem.ItemName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="InventoryItem.Unit" class="form-label"></label>
+                    <input asp-for="InventoryItem.Unit" class="form-control" />
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="InventoryItem.CurrentStock" class="form-label"></label>
+                        <input asp-for="InventoryItem.CurrentStock" class="form-control" type="number" min="0" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="InventoryItem.ReorderLevel" class="form-label"></label>
+                        <input asp-for="InventoryItem.ReorderLevel" class="form-control" type="number" min="0" />
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label asp-for="InventoryItem.UnitCost" class="form-label"></label>
+                        <input asp-for="InventoryItem.UnitCost" class="form-control" type="number" step="0.01" min="0" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Create</button>
+                <a asp-page="./Index" class="btn btn-outline-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,173 @@
+@page
+@model CoffeeXP_MIS.Pages.Expenses.IndexModel
+@{
+    ViewData["Title"] = "Expenses";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-cash-stack"></i> Expenses</h1>
+        <p class="mb-0">Track operating expenses with filters, receipts, and audit-friendly actions</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-month"></i></div>
+                <div class="stat-label">Total expenses (this month)</div>
+                <div class="stat-value">₱@Model.TotalExpensesThisMonth.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-4 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar3"></i></div>
+                <div class="stat-label">Total expenses (this year)</div>
+                <div class="stat-value">₱@Model.TotalExpensesThisYear.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-lg-4 mb-3 d-flex align-items-stretch">
+            <div class="card w-100">
+                <div class="card-body d-flex flex-column justify-content-center">
+                    <div class="d-flex flex-wrap gap-2">
+                        <a asp-page="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Record expense</a>
+                        <a asp-page="/ExpenseCategories/Index" class="btn btn-outline-primary"><i class="bi bi-tags"></i> Categories</a>
+                        @if (!Model.ShowDeleted)
+                        {
+                            <a asp-page="Index" asp-route-showDeleted="true" class="btn btn-outline-secondary"><i class="bi bi-archive"></i> Deleted</a>
+                        }
+                        else
+                        {
+                            <a asp-page="Index" asp-route-showDeleted="false" class="btn btn-outline-secondary"><i class="bi bi-list-ul"></i> Active</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0"><i class="bi bi-funnel"></i> Filters</h5></div>
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+                <input type="hidden" name="ShowDeleted" value="@Model.ShowDeleted" />
+                <div class="col-md-3">
+                    <label class="form-label">Date from</label>
+                    <input type="date" class="form-control" name="DateFrom" value="@(Model.DateFrom?.ToString("yyyy-MM-dd") ?? "")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date to</label>
+                    <input type="date" class="form-control" name="DateTo" value="@(Model.DateTo?.ToString("yyyy-MM-dd") ?? "")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Category</label>
+                    <select class="form-select" name="CategoryId">
+                        <option value="">All categories</option>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.ExpenseCategoryId" selected="@(Model.CategoryId == c.ExpenseCategoryId)">@c.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Search</label>
+                    <input class="form-control" name="Search" value="@Model.Search" placeholder="Name or notes…" />
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Apply</button>
+                    <a class="btn btn-outline-secondary" asp-page="Index" asp-route-showDeleted="@Model.ShowDeleted"><i class="bi bi-x-circle"></i> Reset</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.Expenses.Any())
+    {
+        <div class="card">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="mb-0"><i class="bi bi-receipt"></i> Expenses @(Model.ShowDeleted ? "(Deleted)" : "")</h5>
+                <div class="text-muted small">Showing @Model.Expenses.Count of @Model.TotalCount</div>
+            </div>
+            <div class="table-responsive expenses-table-wrap">
+                <table class="table table-hover align-middle mb-0 expenses-table">
+                    <thead class="table-sticky-header">
+                        <tr>
+                            <th style="min-width: 120px;">Date</th>
+                            <th style="min-width: 220px;">Name</th>
+                            <th style="min-width: 160px;">Category</th>
+                            <th class="text-end" style="min-width: 120px;">Amount</th>
+                            <th>Notes</th>
+                            <th class="text-end" style="min-width: 140px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var e in Model.Expenses)
+                        {
+                            <tr>
+                                <td class="text-muted">@e.ExpenseDate.ToString("yyyy-MM-dd")</td>
+                                <td><strong>@e.ExpenseName</strong></td>
+                                <td>@(e.ExpenseCategory?.Name ?? (string.IsNullOrWhiteSpace(e.Category) ? "—" : e.Category))</td>
+                                <td class="text-end"><span class="inv-cell inv-unit-cost">₱@e.Amount.ToString("N2")</span></td>
+                                <td class="text-truncate" style="max-width: 420px;">@(string.IsNullOrWhiteSpace(e.Notes) ? "—" : e.Notes)</td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                                        <a asp-page="Details" asp-route-id="@e.ExpenseId" class="btn btn-outline-primary btn-sm"><i class="bi bi-eye"></i> View</a>
+                                        @if (!Model.ShowDeleted)
+                                        {
+                                            <a asp-page="Edit" asp-route-id="@e.ExpenseId" class="btn btn-outline-secondary btn-sm"><i class="bi bi-pencil"></i> Edit</a>
+                                            <form method="post" asp-page-handler="SoftDelete" asp-route-id="@e.ExpenseId" class="d-inline">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> Delete</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" asp-page-handler="Restore" asp-route-id="@e.ExpenseId" class="d-inline">
+                                                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Restore</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div class="text-muted small">Page @Model.PageNumber of @Model.TotalPages</div>
+                <nav aria-label="Expenses pagination">
+                    <ul class="pagination mb-0">
+                        <li class="page-item @(Model.PageNumber <= 1 ? "disabled" : "")">
+                            <a class="page-link" asp-page="Index"
+                               asp-route-PageNumber="@(Model.PageNumber - 1)"
+                               asp-route-DateFrom="@Model.DateFrom"
+                               asp-route-DateTo="@Model.DateTo"
+                               asp-route-CategoryId="@Model.CategoryId"
+                               asp-route-Search="@Model.Search"
+                               asp-route-ShowDeleted="@Model.ShowDeleted">Previous</a>
+                        </li>
+                        <li class="page-item @(Model.PageNumber >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link" asp-page="Index"
+                               asp-route-PageNumber="@(Model.PageNumber + 1)"
+                               asp-route-DateFrom="@Model.DateFrom"
+                               asp-route-DateTo="@Model.DateTo"
+                               asp-route-CategoryId="@Model.CategoryId"
+                               asp-route-Search="@Model.Search"
+                               asp-route-ShowDeleted="@Model.ShowDeleted">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-muted text-center py-4">
+                No expenses found for the selected filters.
+                <div class="mt-3">
+                    <a asp-page="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> Record expense</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

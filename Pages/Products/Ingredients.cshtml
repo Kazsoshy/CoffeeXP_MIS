@@ -1,0 +1,79 @@
+@page
+@model CoffeeXP_MIS.Pages.Products.IngredientsModel
+@{
+    ViewData["Title"] = "Product ingredients";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+<div class="page-container">
+    <div class="page-header">
+        <h1>Ingredients: @Model.Product.ProductName</h1>
+        <p>Define how much of each inventory item is required per unit of this product</p>
+    </div>
+    <a asp-page="./Index" class="btn btn-outline-secondary mb-3">Back to products</a>
+
+    <div class="card mb-4">
+        <div class="card-header">Add ingredient</div>
+        <div class="card-body">
+            <form method="post" asp-page-handler="Add">
+                <input type="hidden" name="id" value="@Model.Product.ProductId" />
+                <div class="row align-items-end">
+                    <div class="col-md-5 mb-2">
+                        <label asp-for="AddInput.InventoryItemId" class="form-label">Inventory item</label>
+                        <select asp-for="AddInput.InventoryItemId" class="form-select" asp-items="Model.InventoryItemList">
+                            <option value="">-- Select --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label asp-for="AddInput.QuantityRequired" class="form-label">Qty per unit</label>
+                        <input asp-for="AddInput.QuantityRequired" class="form-control" type="number" step="0.01" min="0.0001" />
+                        <span asp-validation-for="AddInput.QuantityRequired" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <button type="submit" class="btn btn-primary">Add</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">Current ingredients</div>
+        <div class="card-body">
+            @if (Model.Ingredients.Any())
+            {
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Unit</th>
+                            <th>Quantity per product unit</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var pi in Model.Ingredients)
+                        {
+                            <tr>
+                                <td>@(pi.InventoryItem?.ItemName ?? "-")</td>
+                                <td>@(pi.InventoryItem?.Unit ?? "-")</td>
+                                <td>@pi.QuantityRequired</td>
+                                <td>
+                                    <form id="removeIngredientForm-@Model.Product.ProductId-@pi.ProductIngredientId" method="post" asp-page-handler="Remove" class="d-inline">
+                                        <input type="hidden" name="id" value="@Model.Product.ProductId" />
+                                        <input type="hidden" name="ingredientId" value="@pi.ProductIngredientId" />
+                                        <button type="button" class="btn btn-sm btn-outline-danger" data-confirm-modal data-confirm-form="removeIngredientForm-@Model.Product.ProductId-@pi.ProductIngredientId" data-confirm-title="Remove ingredient?" data-confirm-description="This ingredient will no longer be linked to this product." data-confirm-submit-text="Remove" data-confirm-destructive="true">Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No ingredients yet. Add ingredients above to track stock usage when this product is sold.</p>
+            }
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

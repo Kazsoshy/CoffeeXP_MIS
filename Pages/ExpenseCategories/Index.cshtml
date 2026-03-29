@@ -1,0 +1,88 @@
+@page
+@model CoffeeXP_MIS.Pages.ExpenseCategories.IndexModel
+@{
+    ViewData["Title"] = "Expense categories";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-tags"></i> Expense categories</h1>
+        <p>Manage categories used for expense tracking</p>
+    </div>
+
+    <div class="mb-4 d-flex flex-wrap gap-2 align-items-center">
+        <a asp-page="Create" class="btn btn-primary"><i class="bi bi-plus-circle"></i> New category</a>
+        <a asp-page="/Expenses/Index" class="btn btn-outline-secondary">Back to expenses</a>
+        @if (!Model.ShowArchived)
+        {
+            <a asp-page="Index" asp-route-showArchived="true" class="btn btn-outline-secondary"><i class="bi bi-archive"></i> View archived</a>
+        }
+        else
+        {
+            <a asp-page="Index" asp-route-showArchived="false" class="btn btn-outline-primary">Active categories</a>
+        }
+    </div>
+
+    @if (Model.Categories.Any())
+    {
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-tags"></i> @(Model.ShowArchived ? "Archived categories" : "Categories")</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-sticky-header">
+                        <tr>
+                            <th>Category name</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <tr>
+                                <td><strong>@c.Name</strong></td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex flex-wrap gap-2 justify-content-end">
+                                        @if (!Model.ShowArchived)
+                                        {
+                                            <a asp-page="Edit" asp-route-id="@c.ExpenseCategoryId" class="btn btn-outline-primary btn-sm"><i class="bi bi-pencil"></i> Edit</a>
+                                            <form id="archiveCatForm-@c.ExpenseCategoryId" method="post" asp-page-handler="Archive" asp-route-id="@c.ExpenseCategoryId" class="d-inline">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" data-confirm-modal data-confirm-form="archiveCatForm-@c.ExpenseCategoryId" data-confirm-title="Archive category?" data-confirm-description="This category will be hidden from dropdowns. Existing expenses keep their category and will not be affected. You can restore it later from View archived." data-confirm-submit-text="Archive"><i class="bi bi-archive"></i> Archive</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <form method="post" asp-page-handler="Restore" asp-route-id="@c.ExpenseCategoryId" class="d-inline">
+                                                <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-arrow-counterclockwise"></i> Restore</button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card">
+            <div class="card-body text-muted text-center py-4">
+                @if (Model.ShowArchived)
+                {
+                    <p class="mb-0">No archived categories.</p>
+                    <a asp-page="Index" asp-route-showArchived="false" class="btn btn-outline-primary btn-sm mt-2">Active categories</a>
+                }
+                else
+                {
+                    <p class="mb-0">No categories yet. Create one to organize expenses.</p>
+                    <a asp-page="Create" class="btn btn-primary mt-3"><i class="bi bi-plus-circle"></i> New category</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+

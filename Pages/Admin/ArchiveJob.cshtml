@@ -1,0 +1,40 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.ArchiveJobModel
+@{
+    ViewData["Title"] = "Archive job";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-archive"></i> Archive job</h1>
+        <p>Copy old records to archive tables for long-term storage. Records older than retention period are copied (not deleted).</p>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header"><h5 class="mb-0">Sales archive</h5></div>
+        <div class="card-body">
+            <p>Copy Sales and Sale_Details older than 3 years to Sales_Archive and Sale_Details_Archive. Original records are retained. <a asp-page="/Admin/ViewArchive">View archive</a></p>
+            <form method="post" asp-page-handler="ArchiveSales">
+                <input type="hidden" name="retentionYears" value="3" />
+                <button type="submit" class="btn btn-primary">Run sales archive (3 years)</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h5 class="mb-0">Inventory logs archive</h5></div>
+        <div class="card-body">
+            <p>Copy Inventory_Logs older than 3 years to Inventory_Logs_Archive. Original records are retained.</p>
+            <form method="post" asp-page-handler="ArchiveInventoryLogs">
+                <input type="hidden" name="retentionYears" value="3" />
+                <button type="submit" class="btn btn-primary">Run inventory logs archive (3 years)</button>
+            </form>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a asp-page="/Admin/ViewArchive" class="btn btn-primary"><i class="bi bi-eye"></i> View archive</a>
+        <a asp-page="/Admin/Dashboard" class="btn btn-outline-secondary">Back to dashboard</a>
+    </div>
+</div>

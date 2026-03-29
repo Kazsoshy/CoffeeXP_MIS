@@ -1,0 +1,257 @@
+@page
+@model CoffeeXP_MIS.Pages.Barista.MyPerformanceModel
+@{
+    ViewData["Title"] = "My Performance";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-graph-up-arrow"></i> My Performance</h1>
+        <p>Your sales summary</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-cash-stack"></i></div>
+                <div class="stat-label">Total Sales (All Time)</div>
+                <div class="stat-value">₱@Model.TotalSales.ToString("N2")</div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-receipt"></i></div>
+                <div class="stat-label">Transactions</div>
+                <div class="stat-value">@Model.TransactionCount</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-graph-up"></i> Sales Over Time</h5>
+                <div class="btn-group" role="group" aria-label="Time period selection">
+                    <a asp-page="MyPerformance" asp-route-timePeriod="daily" asp-route-pageIndex="1" 
+                       class="btn btn-sm @(Model.TimePeriod == "daily" ? "btn-primary active" : "btn-outline-secondary")">
+                        <i class="bi bi-calendar-day"></i> Daily
+                    </a>
+                    <a asp-page="MyPerformance" asp-route-timePeriod="weekly" asp-route-pageIndex="1"
+                       class="btn btn-sm @(Model.TimePeriod == "weekly" ? "btn-primary active" : "btn-outline-secondary")">
+                        <i class="bi bi-calendar-week"></i> Weekly
+                    </a>
+                    <a asp-page="MyPerformance" asp-route-timePeriod="monthly" asp-route-pageIndex="1"
+                       class="btn btn-sm @(Model.TimePeriod == "monthly" ? "btn-primary active" : "btn-outline-secondary")">
+                        <i class="bi bi-calendar-month"></i> Monthly
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div style="position: relative; height: 300px;">
+                <canvas id="salesChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0"><i class="bi bi-clock-history"></i> Recent Sales</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>Sale #</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.RecentSales.Any())
+                    {
+                        @foreach (var s in Model.RecentSales)
+                        {
+                            <tr>
+                                <td><strong>#@s.SaleId</strong></td>
+                                <td>@s.SaleDate.ToString("g")</td>
+                                <td class="text-success"><strong>₱@s.TotalAmount.ToString("N2")</strong></td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">No sales yet.</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="card-footer bg-white border-top">
+                <nav aria-label="Page navigation" class="d-flex justify-content-between align-items-center">
+                    <div class="text-muted" style="font-size: 0.9rem;">
+                        Showing @((Model.CurrentPage - 1) * Model.PageSize + 1) to @Math.Min(Model.CurrentPage * Model.PageSize, Model.TransactionCount) of @Model.TransactionCount sales
+                    </div>
+                    <ul class="pagination mb-0">
+                        @if (Model.HasPreviousPage)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" asp-page="MyPerformance" asp-route-timePeriod="@Model.TimePeriod" asp-route-pageIndex="@(Model.CurrentPage - 1)" aria-label="Previous">
+                                    <i class="bi bi-chevron-left"></i> Previous
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    <i class="bi bi-chevron-left"></i> Previous
+                                </span>
+                            </li>
+                        }
+
+                        @for (int i = 1; i <= Model.TotalPages; i++)
+                        {
+                            if (i >= Model.CurrentPage - 2 && i <= Model.CurrentPage + 2)
+                            {
+                                @if (i == Model.CurrentPage)
+                                {
+                                    <li class="page-item active">
+                                        <span class="page-link">@i</span>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class="page-item">
+                                        <a class="page-link" asp-page="MyPerformance" asp-route-timePeriod="@Model.TimePeriod" asp-route-pageIndex="@i">@i</a>
+                                    </li>
+                                }
+                            }
+                            else if (i == Model.CurrentPage - 3 || i == Model.CurrentPage + 3)
+                            {
+                                <li class="page-item disabled">
+                                    <span class="page-link">...</span>
+                                </li>
+                            }
+                        }
+
+                        @if (Model.HasNextPage)
+                        {
+                            <li class="page-item">
+                                <a class="page-link" asp-page="MyPerformance" asp-route-timePeriod="@Model.TimePeriod" asp-route-pageIndex="@(Model.CurrentPage + 1)" aria-label="Next">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="page-item disabled">
+                                <span class="page-link">
+                                    Next <i class="bi bi-chevron-right"></i>
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        const chartData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { labels = Model.ChartLabels, data = Model.ChartData }));
+        
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: chartData.labels,
+                datasets: [{
+                    label: 'Sales (₱)',
+                    data: chartData.data,
+                    borderColor: '#B8926A',
+                    backgroundColor: 'rgba(184, 146, 106, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointBackgroundColor: '#9B7355',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 7,
+                    pointHoverBackgroundColor: '#B8926A',
+                    hoverBackgroundColor: 'rgba(155, 115, 85, 0.1)'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: {
+                            color: '#2C2C2C',
+                            font: {
+                                size: 13,
+                                weight: '600'
+                            },
+                            usePointStyle: true,
+                            padding: 15,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(44, 44, 44, 0.9)',
+                        titleColor: '#fff',
+                        bodyColor: '#fff',
+                        borderColor: '#B8926A',
+                        borderWidth: 1,
+                        padding: 10,
+                        displayColors: true,
+                        callbacks: {
+                            label: function(context) {
+                                return '₱' + context.parsed.y.toFixed(2);
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(184, 146, 106, 0.1)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            color: '#5A5A5A',
+                            font: {
+                                size: 12
+                            },
+                            callback: function(value) {
+                                return '₱' + value.toFixed(0);
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            color: '#5A5A5A',
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+}

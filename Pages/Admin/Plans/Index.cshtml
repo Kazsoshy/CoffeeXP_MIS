@@ -1,0 +1,45 @@
+@page
+@model CoffeeXP_MIS.Pages.Admin.Plans.IndexModel
+@{
+    ViewData["Title"] = "Plans";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1><i class="bi bi-tags"></i> Plans</h1>
+        <p>Manage subscription plans available to companies.</p>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Price</th>
+                        <th>Billing</th>
+                        <th>Max users</th>
+                        <th>Active</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Plans)
+                    {
+                        <tr>
+                            <td><strong>@p.Name</strong></td>
+                            <td>₱@p.Price.ToString("N0")</td>
+                            <td>@p.BillingCycle</td>
+                            <td>@p.MaxUsers</td>
+                            <td><span class="badge bg-@(p.IsActive ? "success" : "secondary")">@(p.IsActive ? "Yes" : "No")</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Plans.Any())
+        {
+            <div class="card-body text-muted text-center py-4">No plans. They are seeded on first run.</div>
+        }
+    </div>
+</div>

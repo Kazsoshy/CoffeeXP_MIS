@@ -1,0 +1,463 @@
+@page
+@model CoffeeXP_MIS.Pages.Reports.BudgetVarianceAnalysisModel
+@{
+    ViewData["Title"] = "Budget Variance Analysis";
+    Layout = "~/Pages/Shared/_Layout.cshtml";
+}
+
+<div class="page-container">
+    <div class="page-header">
+        <h1>
+            <i class="bi bi-bank"></i> Budget Variance Analysis
+        </h1>
+        <p>Detailed analysis of budget performance and variance trends</p>
+    </div>
+
+    <!-- Variance Summary Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-wallet2"></i></div>
+                <div class="stat-label">Total Budgeted</div>
+                <div class="stat-value">&#8369;@Model.TotalBudgetedSales.ToString("N0")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-cash-coin"></i></div>
+                <div class="stat-label">Total Actual</div>
+                <div class="stat-value">&#8369;@Model.TotalActualSales.ToString("N0")</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card @(Model.TotalVarianceAmount >= 0 ? "stat-card-success" : "stat-card-warning")">
+                <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                <div class="stat-label">Total Variance</div>
+                <div class="stat-value">&#8369;@Model.TotalVarianceAmount.ToString("N0")</div>
+                <small class="text-muted">@Model.TotalVariancePercent.ToString("F1")%</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="bi bi-calendar-event"></i></div>
+                <div class="stat-label">Budget Periods</div>
+                <div class="stat-value">@Model.BudgetCount</div>
+                <small class="text-muted">Total</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Variance Trend Chart (Full Width) -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Variance trend across periods</h5>
+                </div>
+                <div class="card-body" style="height: 350px; display: flex; align-items: center; justify-content: center;">
+                    <canvas id="chartVarianceTrend"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Budget Performance Comparison (2 columns) -->
+    <div class="row mb-4">
+        <!-- Variance by Period -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-bar-chart"></i> Variance by period</h5>
+                </div>
+                <div class="card-body" style="height: 300px; display: flex; align-items: center; justify-content: center;">
+                    <canvas id="chartVarianceByPeriod"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Status -->
+        <div class="col-lg-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Period status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="period-status-list">
+                        @{
+                            var periodStatusItems = Model.BudgetVariances
+                                .Where(v => string.Equals(v.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                                         || string.Equals(v.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+                                .OrderByDescending(x => x.EndDate)
+                                .ToList();
+                        }
+                        @if (periodStatusItems.Any())
+                        {
+                            @foreach (var variance in periodStatusItems)
+                            {
+                                var statusClass = variance.VariancePercent >= 0 ? "status-good" : (variance.VariancePercent >= -10 ? "status-warning" : "status-critical");
+                                <div class="period-status-item @statusClass">
+                                    <div class="period-info">
+                                        <strong>@variance.PeriodLabel</strong>
+                                        <div class="period-detail">
+                                            <span class="label">Budgeted:</span>
+                                            <span class="value">&#8369;@variance.BudgetedAmount.ToString("N0")</span>
+                                        </div>
+                                        <div class="period-detail">
+                                            <span class="label">Actual:</span>
+                                            <span class="value">&#8369;@variance.ActualAmount.ToString("N0")</span>
+                                        </div>
+                                    </div>
+                                    <div class="period-variance">
+                                        <div class="variance-value @(variance.VariancePercent >= 0 ? "text-success" : "text-danger")">
+                                            @(variance.VariancePercent >= 0 ? "+" : "")@variance.VariancePercent.ToString("F1")%
+                                        </div>
+                                        <div class="variance-amount">
+                                            &#8369;@variance.VarianceAmount.ToString("N0")
+                                        </div>
+                                        <div class="variance-status">
+                                            @if (variance.VariancePercent >= 0)
+                                            {
+                                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Above Target</span>
+                                            }
+                                            else if (variance.VariancePercent >= -10)
+                                            {
+                                                <span class="badge bg-warning"><i class="bi bi-exclamation-triangle"></i> At Risk</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Below Target</span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <p class="text-muted mb-0">No active or completed budget periods available.</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Budget Table -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-table"></i> Detailed budget breakdown</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Period</th>
+                                <th class="text-end">Budgeted Amount</th>
+                                <th class="text-end">Actual Amount</th>
+                                <th class="text-end">Variance (&#8369;)</th>
+                                <th class="text-end">Variance (%)</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @{
+                                var detailedBudgetItems = Model.BudgetVariances
+                                    .Where(v => string.Equals(v.Status, "Active", StringComparison.OrdinalIgnoreCase)
+                                             || string.Equals(v.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+                                    .OrderByDescending(x => x.EndDate)
+                                    .ToList();
+                            }
+                            @if (detailedBudgetItems.Any())
+                            {
+                                @foreach (var variance in detailedBudgetItems)
+                                {
+                                    var statusBg = variance.VariancePercent >= 0 ? "table-success" : (variance.VariancePercent >= -10 ? "table-warning" : "table-danger");
+                                    <tr class="@statusBg">
+                                        <td><strong>@variance.PeriodLabel</strong></td>
+                                        <td class="text-end">&#8369;@variance.BudgetedAmount.ToString("N2")</td>
+                                        <td class="text-end">&#8369;@variance.ActualAmount.ToString("N2")</td>
+                                        <td class="text-end">
+                                            <span class="@(variance.VarianceAmount >= 0 ? "text-success fw-bold" : "text-danger fw-bold")">
+                                                @(variance.VarianceAmount >= 0 ? "+" : "")&#8369;@variance.VarianceAmount.ToString("N2")
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="@(variance.VariancePercent >= 0 ? "text-success fw-bold" : "text-danger fw-bold")">
+                                                @(variance.VariancePercent >= 0 ? "+" : "")@variance.VariancePercent.ToString("F1")%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            @if (variance.VariancePercent >= 0)
+                                            {
+                                                <span class="badge bg-success"><i class="bi bi-arrow-up-circle-fill"></i> Above</span>
+                                            }
+                                            else if (variance.VariancePercent >= -10)
+                                            {
+                                                <span class="badge bg-warning"><i class="bi bi-exclamation-triangle-fill"></i> At Risk</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger"><i class="bi bi-arrow-down-circle-fill"></i> Below</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No active or completed budget periods available.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div class="row">
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-wallet2"></i> Budgets</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Budgets/Index" class="btn btn-primary btn-sm w-100">Manage Budgets</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-graph-up"></i> Reports</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Reports/Index" class="btn btn-primary btn-sm w-100">Full Reports</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 col-6 mb-3">
+            <div class="card">
+                <div class="card-header"><h5 class="mb-0"><i class="bi bi-speedometer2"></i> Operations</h5></div>
+                <div class="card-body">
+                    <a asp-page="/Reports/OperationalDashboard" class="btn btn-primary btn-sm w-100">Operational Dashboard</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-card-success {
+        border-left: 4px solid #16a34a;
+    }
+
+    .stat-card-warning {
+        border-left: 4px solid #dc2626;
+    }
+
+    .period-status-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .period-status-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 14px;
+        background: #fafafa;
+        border-radius: 8px;
+        border-left: 4px solid #B8926A;
+        transition: all 0.2s ease;
+    }
+
+    .period-status-item:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .period-status-item.status-good {
+        background: linear-gradient(90deg, rgba(22, 163, 74, 0.05) 0%, transparent 100%);
+        border-left-color: #16a34a;
+    }
+
+    .period-status-item.status-warning {
+        background: linear-gradient(90deg, rgba(217, 119, 6, 0.05) 0%, transparent 100%);
+        border-left-color: #d97706;
+    }
+
+    .period-status-item.status-critical {
+        background: linear-gradient(90deg, rgba(220, 38, 38, 0.05) 0%, transparent 100%);
+        border-left-color: #dc2626;
+    }
+
+    .period-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .period-info strong {
+        color: #2C2C2C;
+        font-size: 0.95rem;
+    }
+
+    .period-detail {
+        font-size: 0.85rem;
+        display: flex;
+        gap: 8px;
+    }
+
+    .period-detail .label {
+        color: #666;
+        font-weight: 500;
+    }
+
+    .period-detail .value {
+        color: #2C2C2C;
+        font-weight: 600;
+    }
+
+    .period-variance {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 6px;
+        text-align: right;
+    }
+
+    .variance-value {
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    .variance-amount {
+        font-size: 0.9rem;
+        color: #666;
+        font-weight: 600;
+    }
+
+    .variance-status {
+        margin-top: 4px;
+    }
+
+    .table-success {
+        background-color: rgba(22, 163, 74, 0.08) !important;
+    }
+
+    .table-warning {
+        background-color: rgba(217, 119, 6, 0.08) !important;
+    }
+
+    .table-danger {
+        background-color: rgba(220, 38, 38, 0.08) !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        (function() {
+            var accentColor = '#B8926A';
+            var successColor = '#16a34a';
+            var warningColor = '#d97706';
+            var dangerColor = '#dc2626';
+
+            if (typeof Chart === 'undefined') return;
+
+            // Variance Trend Chart
+            var varianceData = @Html.Raw(Json.Serialize(Model.BudgetVariances));
+            if (varianceData && varianceData.length > 0) {
+                var orderedData = varianceData.sort(function(a, b) { return new Date(a.startDate) - new Date(b.startDate); });
+
+                new Chart(document.getElementById('chartVarianceTrend'), {
+                    type: 'line',
+                    data: {
+                        labels: orderedData.map(function(x) { return x.periodLabel; }),
+                        datasets: [{
+                            label: 'Variance %',
+                            data: orderedData.map(function(x) { return x.variancePercent; }),
+                            borderColor: accentColor,
+                            backgroundColor: accentColor + '20',
+                            borderWidth: 3,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            pointBackgroundColor: accentColor,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                ticks: { callback: function(v) { return v.toFixed(1) + '%'; } }
+                            },
+                            x: { grid: { display: false } }
+                        },
+                        plugins: {
+                            legend: { display: true, labels: { font: { size: 12 }, usePointStyle: true } },
+                            tooltip: {
+                                backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                titleFont: { size: 12 },
+                                bodyFont: { size: 11 },
+                                padding: 8,
+                                borderColor: accentColor,
+                                borderWidth: 1,
+                                callbacks: { label: function(context) { return context.parsed.y.toFixed(2) + '%'; } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Variance by Period (Horizontal Bar)
+            if (varianceData && varianceData.length > 0) {
+                new Chart(document.getElementById('chartVarianceByPeriod'), {
+                    type: 'bar',
+                    data: {
+                        labels: varianceData.map(function(x) { return x.periodLabel; }),
+                        datasets: [{
+                            label: 'Variance %',
+                            data: varianceData.map(function(x) { return x.variancePercent; }),
+                            backgroundColor: varianceData.map(function(x) {
+                                if (x.variancePercent >= 0) return successColor;
+                                if (x.variancePercent >= -10) return warningColor;
+                                return dangerColor;
+                            }),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        indexAxis: 'y',
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: 'rgba(184, 146, 106, 0.1)' },
+                                ticks: { callback: function(v) { return v.toFixed(1) + '%'; } }
+                            },
+                            y: { grid: { display: false } }
+                        },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(44, 44, 44, 0.95)',
+                                titleFont: { size: 12 },
+                                bodyFont: { size: 11 },
+                                padding: 8,
+                                callbacks: { label: function(context) { return context.parsed.x.toFixed(2) + '%'; } }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+}

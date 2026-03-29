@@ -1,0 +1,416 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "CoffeeXP Management System";
+}
+
+@if (User.Identity?.IsAuthenticated != true)
+{
+    <!-- Login Landing Page for Internal System -->
+    <div class="login-landing" style="width: 100%; min-height: calc(100vh - 70px); padding: 0; margin: 0;">
+        <div class="login-container">
+            <div class="login-card">
+                <div class="login-header">
+                    <img src="~/images/coffeexp-logo.png" alt="CoffeeXP - Coffee Shop Performance & Budget Monitoring System" class="login-page-logo" />
+                </div>
+
+                <div class="login-content">
+                    <p class="login-description">
+                        Internal management system for coffee shop operations. 
+                        Access is restricted to authorized personnel only.
+                    </p>
+                    
+                    <div class="login-actions">
+                        <a asp-area="Identity" asp-page="/Account/Login" class="btn btn-login">
+                            <i class="bi bi-box-arrow-in-right"></i> Sign In
+                        </a>
+                    </div>
+
+                    <div class="system-info">
+                        <div class="info-item">
+                            <i class="bi bi-shield-lock"></i>
+                            <span>Secure Access</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-people"></i>
+                            <span>Role-Based Access</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="bi bi-clock-history"></i>
+                            <span>24/7 Available</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="login-footer">
+                    <p class="footer-text">
+                        <i class="bi bi-info-circle"></i>
+                        Need access? Contact your system administrator.
+                    </p>
+                </div>
+            </div>
+
+            <!-- System Roles Info -->
+            <div class="roles-info">
+                <h3 class="roles-title">System Roles</h3>
+                <div class="roles-grid">
+                    <div class="role-card">
+                        <i class="bi bi-shield-check"></i>
+                        <h4>Super Admin</h4>
+                        <p>Full system access and configuration</p>
+                    </div>
+                    <div class="role-card">
+                        <i class="bi bi-gear"></i>
+                        <h4>Admin</h4>
+                        <p>User and product management</p>
+                    </div>
+                    <div class="role-card">
+                        <i class="bi bi-graph-up"></i>
+                        <h4>Manager</h4>
+                        <p>Sales reports and performance monitoring</p>
+                    </div>
+                    <div class="role-card">
+                        <i class="bi bi-cash-register"></i>
+                        <h4>Barista</h4>
+                        <p>Point of Sale operations</p>
+                    </div>
+                    <div class="role-card">
+                        <i class="bi bi-calculator"></i>
+                        <h4>Accountant</h4>
+                        <p>Financial reports and analysis</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <!-- Authenticated User - Redirect Message -->
+    <div class="redirect-message">
+        <div class="redirect-card">
+            <div class="spinner-container">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+            <h2>Welcome back!</h2>
+            <p>Redirecting you to your dashboard...</p>
+        </div>
+    </div>
+}
+
+<style>
+    /* Color Palette */
+    :root {
+        --color-cream-light: #F9F8F6;
+        --color-beige-light: #EFE9E3;
+        --color-beige-medium: #D9CFC7;
+        --color-tan-dark: #C9B59C;
+        --color-text-dark: #3d3d3d;
+        --color-text-light: #6c6c6c;
+    }
+
+    /* Login Landing Page */
+    .login-landing {
+        width: 100%;
+        min-height: calc(100vh - 70px);
+        background: linear-gradient(135deg, var(--color-cream-light) 0%, var(--color-beige-light) 50%, var(--color-cream-light) 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+        position: relative;
+        overflow: hidden;
+        margin: 0;
+    }
+
+    .login-landing::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 800px;
+        height: 800px;
+        background: radial-gradient(circle, rgba(201, 181, 156, 0.08) 0%, transparent 70%);
+        border-radius: 50%;
+        animation: float 20s ease-in-out infinite;
+    }
+
+    @@keyframes float {
+        0%, 100% { transform: translate(0, 0) rotate(0deg); }
+        50% { transform: translate(-30px, -30px) rotate(180deg); }
+    }
+
+    .login-container {
+        max-width: 1200px;
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1.2fr;
+        gap: 40px;
+        align-items: center;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Login Card */
+    .login-card {
+        background: white;
+        border-radius: 20px;
+        padding: 50px 40px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid var(--color-beige-medium);
+        animation: fadeInUp 0.8s ease-out;
+    }
+
+    @@keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .login-header {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .login-page-logo {
+        max-width: 280px;
+        width: 100%;
+        height: auto;
+        object-fit: contain;
+    }
+
+    .login-content {
+        margin-bottom: 30px;
+    }
+
+    .login-description {
+        text-align: center;
+        color: var(--color-text-light);
+        margin-bottom: 35px;
+        line-height: 1.6;
+        font-size: 1rem;
+    }
+
+    .login-actions {
+        text-align: center;
+        margin-bottom: 40px;
+    }
+
+    .btn-login {
+        padding: 16px 50px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        background: var(--color-tan-dark);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(201, 181, 156, 0.3);
+    }
+
+    .btn-login:hover {
+        background: var(--color-beige-medium);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(201, 181, 156, 0.4);
+        color: white;
+    }
+
+    .system-info {
+        display: flex;
+        justify-content: space-around;
+        padding-top: 30px;
+        border-top: 1px solid var(--color-beige-light);
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: var(--color-text-light);
+        font-size: 0.9rem;
+    }
+
+    .info-item i {
+        font-size: 1.5rem;
+        color: var(--color-tan-dark);
+        margin-bottom: 5px;
+    }
+
+    .login-footer {
+        text-align: center;
+        padding-top: 25px;
+        border-top: 1px solid var(--color-beige-light);
+    }
+
+    .footer-text {
+        color: var(--color-text-light);
+        font-size: 0.9rem;
+        margin: 0;
+    }
+
+    .footer-text i {
+        color: var(--color-tan-dark);
+        margin-right: 5px;
+    }
+
+    /* Roles Info Section */
+    .roles-info {
+        animation: fadeInRight 0.8s ease-out 0.2s both;
+    }
+
+    @@keyframes fadeInRight {
+        from {
+            opacity: 0;
+            transform: translateX(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .roles-title {
+        font-size: 1.8rem;
+        font-weight: 600;
+        color: var(--color-text-dark);
+        margin-bottom: 30px;
+        text-align: center;
+    }
+
+    .roles-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+    }
+
+    .role-card {
+        background: white;
+        padding: 25px 20px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--color-beige-medium);
+        transition: all 0.3s ease;
+    }
+
+    .role-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(201, 181, 156, 0.2);
+        border-color: var(--color-tan-dark);
+    }
+
+    .role-card i {
+        font-size: 2.5rem;
+        color: var(--color-tan-dark);
+        margin-bottom: 15px;
+        display: block;
+    }
+
+    .role-card h4 {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--color-text-dark);
+        margin-bottom: 8px;
+    }
+
+    .role-card p {
+        font-size: 0.85rem;
+        color: var(--color-text-light);
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    /* Redirect Message */
+    .redirect-message {
+        width: 100%;
+        min-height: calc(100vh - 70px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--color-cream-light);
+        margin: 0;
+        padding: 0;
+    }
+
+    .redirect-card {
+        text-align: center;
+        background: white;
+        padding: 60px 40px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        max-width: 400px;
+    }
+
+    .spinner-container {
+        margin-bottom: 25px;
+    }
+
+    .redirect-card h2 {
+        font-size: 2rem;
+        font-weight: 600;
+        color: var(--color-text-dark);
+        margin-bottom: 15px;
+    }
+
+    .redirect-card p {
+        color: var(--color-text-light);
+        font-size: 1rem;
+    }
+
+    /* Responsive Design */
+    @@media (max-width: 968px) {
+        .login-container {
+            grid-template-columns: 1fr;
+            max-width: 600px;
+        }
+
+        .roles-info {
+            order: -1;
+        }
+
+        .roles-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 480px) {
+        .login-card {
+            padding: 40px 25px;
+        }
+
+        .login-page-logo {
+            max-width: 220px;
+        }
+
+        .system-info {
+            flex-direction: column;
+            gap: 20px;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        // Auto-redirect authenticated users after a brief delay
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <text>
+            setTimeout(function() {
+                window.location.href = '@Url.Page("/Index")';
+            }, 1500);
+            </text>
+        }
+    </script>
+}
